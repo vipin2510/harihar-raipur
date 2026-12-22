@@ -1,0 +1,16 @@
+{
+  "name": "harihar-raipur",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Harihar Raipur — tree-planting civic platform (citizen app + Van Vibhag console)",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:citizen": "npm run dev -w citizen",
+    "dev:admin": "npm run dev -w admin",
+    "build": "npm run build -w citizen && npm run build -w admin",
+    "build:citizen": "npm run build -w citizen",
+    "build:admin": "npm run build -w admin"
+  }
+}
