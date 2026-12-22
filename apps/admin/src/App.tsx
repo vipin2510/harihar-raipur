@@ -54,7 +54,7 @@ export function App() {
       <div className="top">
         <div className="brand">
           <LeafMark />
-          <span className="bname">Harihar Raipur</span><span className="bhi">हरिहर रायपुर</span>
+          <span className="bname">Hariyar Raipur</span><span className="bhi">हरियर रायपुर · एक पेड़ माँ के नाम</span>
         </div>
         <span className="chip leaf">Van Vibhag console</span>
       </div>

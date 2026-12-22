@@ -14,11 +14,7 @@ export function Icon({ name }: { name: string }) {
 }
 
 export function LeafMark() {
-  return (
-    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 21v-8" /><path d="M12 13c-4 0-7-3-7-8 5 0 7 3 7 8z" /><path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7z" />
-    </svg>
-  );
+  return <img className="logomark" src="/harihar-logo.webp" alt="हरियर रायपुर" width={34} height={34} />;
 }
 
 export function Chip({ children, c }: { children: React.ReactNode; c?: string }) {

@@ -3,7 +3,7 @@ import type { Lang } from './types';
 
 export const I18N: Record<Lang, Record<string, string>> = {
   en: {
-    appName: 'Harihar Raipur', hello: 'Namaste', tag: 'Plant a tree near your home. The Forest Department plans it, plants it and helps you grow it.',
+    appName: 'Hariyar Raipur', hello: 'Namaste', tag: 'Plant a tree near your home. The Forest Department plans it, plants it and helps you grow it.',
     nav_home: 'Home', nav_apply: 'Apply', nav_trees: 'My trees', nav_help: 'Help',
     win: 'Next planting window', applyBy: 'Apply by', daysLeft: 'days left', applyCta: 'Apply for a tree',
     s_planted_c: 'Trees planted in Raipur', s_reqs: 'Requests this season', s_mine: 'Your trees',
@@ -33,7 +33,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
     hs_open: 'Waiting', hs_assigned: 'Team assigned', hs_resolved: 'Done',
   },
   hi: {
-    appName: 'हरिहर रायपुर', hello: 'नमस्ते', tag: 'अपने घर के पास पेड़ लगवाएँ। वन विभाग योजना बनाकर पौधारोपण करेगा और पेड़ बढ़ने में मदद करेगा।',
+    appName: 'हरियर रायपुर', hello: 'नमस्ते', tag: 'अपने घर के पास पेड़ लगवाएँ। वन विभाग योजना बनाकर पौधारोपण करेगा और पेड़ बढ़ने में मदद करेगा।',
     nav_home: 'होम', nav_apply: 'आवेदन', nav_trees: 'मेरे पेड़', nav_help: 'मदद',
     win: 'अगला पौधारोपण समय', applyBy: 'आवेदन की अंतिम तिथि', daysLeft: 'दिन शेष', applyCta: 'पेड़ के लिए आवेदन करें',
     s_planted_c: 'रायपुर में लगे पेड़', s_reqs: 'इस सीज़न के आवेदन', s_mine: 'आपके पेड़',

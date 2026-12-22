@@ -57,6 +57,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding-block:12px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand svg{width:30px;height:30px;color:var(--leaf)}
+.logomark{width:34px;height:34px;object-fit:contain;display:block;flex:none}
+.pbrand .logomark{width:32px;height:32px}
 .bname{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:-.02em}
 .bhi{font-size:14px;color:var(--ink-3)}
 .seg{display:inline-flex;background:var(--raise);border-radius:999px;padding:3px;gap:2px}
