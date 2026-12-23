@@ -58,7 +58,7 @@ from the repo root workspace.)
 
 ## Turning on login (before real users)
 1. Run `supabase/migrations/002_auth_rls.sql` in the SQL editor. It replaces the open demo policies.
-2. Authentication settings: enable **Anonymous sign-ins** and **Email**; turn on CAPTCHA/rate limits.
+2. Authentication settings: enable **Anonymous sign-ins** and **Email**; keep Supabase rate limits on. Leave CAPTCHA off: the app does not send a CAPTCHA token yet, so login would fail.
 3. Create officer users, then add each to `harihar.officers` (the SQL is at the top of the migration).
 4. Set `VITE_REQUIRE_AUTH=true` for every deployed app and redeploy. Do steps 1 and 4 together:
    the old build stops working once the migration has run.
