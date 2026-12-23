@@ -262,6 +262,27 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .wo{width:100%;min-height:120px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 
+/* Unified shell: role toggle bar (Citizen ⇄ Van Vibhag) */
+.rolebar{position:sticky;top:0;z-index:50;margin:0 calc(-1 * max(16px,env(safe-area-inset-right,0px))) 0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:8px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--deep);color:var(--deep-ink);box-shadow:0 2px 10px -6px var(--shadow)}
+.rolebrand{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:15px;min-width:0}
+.rolebrand img{border-radius:6px;background:#fff;flex:none}
+.rolebrand b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roletoggle{display:flex;background:rgba(255,255,255,.14);border-radius:999px;padding:3px;flex:none}
+.roletoggle button{border:0;background:transparent;color:var(--deep-ink);font-weight:600;font-size:13px;padding:6px 15px;border-radius:999px;cursor:pointer;opacity:.82}
+.roletoggle button.on{background:var(--surface);color:var(--deep);opacity:1}
+/* only the role bar is sticky; neutralise the inner app's own sticky header */
+.roleview .top{position:static;top:auto}
+.roleview .stage{padding-top:14px}
+
+/* Mobile console: let wide data tables scroll instead of overflowing */
+@media (max-width:860px){
+  .tbl{display:block;max-width:100%;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+  .dh h1{font-size:21px}
+  .top{padding-block:10px}
+}
+
+.geo-btn{width:100%;justify-content:center;gap:6px}
+
 /* DP-2031 zoning overlay controls + sheet viewer */
 .zonerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .zswitch{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);font-weight:600;cursor:pointer}

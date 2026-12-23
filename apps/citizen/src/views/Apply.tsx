@@ -34,8 +34,24 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
   const [busy, setBusy] = useState(false);
   const [zoning, setZoning] = useState(false);
   const [sheets, setSheets] = useState(false);
+  const [geoBusy, setGeoBusy] = useState(false);
 
   const set = (patch: Partial<Form>) => { setForm((f) => ({ ...f, ...patch })); setErr(''); };
+
+  function useMyLocation() {
+    if (!('geolocation' in navigator)) { toast(lang === 'hi' ? 'इस डिवाइस पर स्थान उपलब्ध नहीं।' : 'Location is not available on this device.'); return; }
+    setGeoBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        setForm((f) => ({ ...f, lat, lng, pinned: true, loc: f.loc || nearestLoc(lat, lng).id }));
+        setErr(''); setGeoBusy(false);
+        toast(lang === 'hi' ? 'आपका वर्तमान स्थान चुना गया।' : 'Using your current location.');
+      },
+      () => { setGeoBusy(false); toast(lang === 'hi' ? 'स्थान नहीं मिल सका। कृपया नक्शे पर टैप करें।' : 'Could not get your location. Tap the map instead.'); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    );
+  }
 
   function validate(s: number): string {
     if (s === 1) { if (!form.loc || !form.addr.trim()) return 'err_loc'; }
@@ -125,6 +141,9 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
           </div>
           <div className="pinbox">
             <span className="lab">{t('pinHint')}</span>
+            <button type="button" className="btn sm geo-btn" onClick={useMyLocation} disabled={geoBusy} style={{ marginTop: 6 }}>
+              📍 {geoBusy ? (lang === 'hi' ? 'ढूँढ रहे हैं…' : 'Locating…') : (lang === 'hi' ? 'मेरी वर्तमान जगह चुनें' : 'Use my current location')}
+            </button>
             <div className="zonerow" style={{ marginTop: 6 }}>
               <label className="zswitch">
                 <input type="checkbox" checked={zoning} onChange={(e) => setZoning(e.target.checked)} />
