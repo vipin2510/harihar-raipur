@@ -7,23 +7,34 @@ import { App as AdminApp } from '../../admin/src/App';
 // Van Vibhag console, switched by a toggle in the top bar. Each role mounts its
 // own data/toast providers (admin needs inactive species too), and remounting
 // on switch (key={role}) gives each a clean, freshly-loaded tree.
+// For the console there is also a Desktop ⇄ Mobile toggle that renders it inside
+// a forced phone frame, so the mobile layout can be shown on a laptop in demos.
 type Role = 'citizen' | 'admin';
-const KEY = 'hr_role';
+type Device = 'desktop' | 'mobile';
+const ROLE_KEY = 'hr_role';
+const DEV_KEY = 'hr_device';
 
 function initialRole(): Role {
   const h = location.hash.replace('#', '');
   if (h === 'admin' || h === 'citizen') return h;
-  return localStorage.getItem(KEY) === 'admin' ? 'admin' : 'citizen';
+  return localStorage.getItem(ROLE_KEY) === 'admin' ? 'admin' : 'citizen';
 }
 
 export function Root() {
   const [role, setRole] = useState<Role>(initialRole);
+  const [device, setDevice] = useState<Device>(() => (localStorage.getItem(DEV_KEY) === 'mobile' ? 'mobile' : 'desktop'));
 
   function pick(r: Role) {
     setRole(r);
-    try { localStorage.setItem(KEY, r); } catch { /* ignore */ }
+    try { localStorage.setItem(ROLE_KEY, r); } catch { /* ignore */ }
     history.replaceState(null, '', '#' + r);
   }
+  function pickDevice(d: Device) {
+    setDevice(d);
+    try { localStorage.setItem(DEV_KEY, d); } catch { /* ignore */ }
+  }
+
+  const forceMobile = role === 'admin' && device === 'mobile';
 
   return (
     <>
@@ -32,16 +43,20 @@ export function Root() {
           <img src="/harihar-logo.webp" alt="" width={26} height={26} />
           <b>Hariyar Raipur</b>
         </div>
-        <div className="roletoggle" role="tablist" aria-label="Choose view">
-          <button role="tab" aria-selected={role === 'citizen'} className={role === 'citizen' ? 'on' : ''} onClick={() => pick('citizen')}>
-            Citizen
-          </button>
-          <button role="tab" aria-selected={role === 'admin'} className={role === 'admin' ? 'on' : ''} onClick={() => pick('admin')}>
-            Van Vibhag
-          </button>
+        <div className="rolebar-tools">
+          {role === 'admin' && (
+            <div className="roletoggle devtoggle" role="group" aria-label="View size">
+              <button aria-pressed={device === 'desktop'} className={device === 'desktop' ? 'on' : ''} onClick={() => pickDevice('desktop')}>Desktop</button>
+              <button aria-pressed={device === 'mobile'} className={device === 'mobile' ? 'on' : ''} onClick={() => pickDevice('mobile')}>Mobile</button>
+            </div>
+          )}
+          <div className="roletoggle" role="tablist" aria-label="Choose view">
+            <button role="tab" aria-selected={role === 'citizen'} className={role === 'citizen' ? 'on' : ''} onClick={() => pick('citizen')}>Citizen</button>
+            <button role="tab" aria-selected={role === 'admin'} className={role === 'admin' ? 'on' : ''} onClick={() => pick('admin')}>Van Vibhag</button>
+          </div>
         </div>
       </div>
-      <div className="roleview" key={role}>
+      <div className={'roleview' + (forceMobile ? ' dev-mobile' : '')} key={role}>
         {role === 'citizen' ? (
           <DataProvider>
             <ToastProvider>
