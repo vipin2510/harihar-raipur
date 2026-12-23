@@ -148,6 +148,11 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:18px;line-height:1}
 .qty output{min-width:20px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .sp .wn{grid-column:1/-1}
+.sp-pick{width:100%;text-align:left;background:none;color:inherit;font:inherit;cursor:pointer;border:none;border-bottom:1px solid var(--line)}
+.sp-pick.on{background:var(--leaf-soft);border-radius:10px;border-bottom-color:transparent;padding-left:10px;padding-right:10px}
+.pickdot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;position:relative}
+.pickdot.on{border-color:var(--leaf)}
+.pickdot.on::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--leaf)}
 .totbar{display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-weight:600}
 .nav2{display:flex;gap:10px;margin-top:16px}
 .nav2 .btn{flex:1}

@@ -41,7 +41,7 @@ export function Overview({ go }: { go: (t: DTab, s?: NavSeed) => void }) {
       <div className="grid2">
         <div className="panel">
           <h2>{longBatch(w)} planting</h2>
-          <div className="tiny">Applications close {fd(cutoff(w))} ({dl} days) · planting target {fd(batchDate(w))}</div>
+          <div className="tiny">Applications open all year · planting target {fd(batchDate(w))}</div>
           <div className="sbar">{STATUSES.map((s) => cnt(s) ? <i key={s} className={'s-' + s} style={{ flex: cnt(s) }} /> : null)}</div>
           <div className="legend">{STATUSES.map((s) => <span key={s}><i className={'s-' + s} />{I18N.en['s_' + s]} {cnt(s)}</span>)}</div>
           <div className="btns" style={{ marginTop: 14 }}>

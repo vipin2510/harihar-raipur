@@ -14,13 +14,13 @@ import { Icon } from '@shared/components/ui';
 import type { Request } from '@shared/types';
 
 interface Form {
-  loc: string; site: string; space: string; addr: string;
+  loc: string; addr: string;
   lat: number | null; lng: number | null; pinned: boolean;
-  items: Record<string, number>; name: string; phone: string; commit: boolean;
+  species: string; name: string; phone: string; commit: boolean;
 }
 const newForm = (): Form => ({
-  loc: '', site: '', space: '', addr: '', lat: null, lng: null, pinned: false,
-  items: {}, name: savedName(), phone: savedPhone(), commit: false,
+  loc: '', addr: '', lat: null, lng: null, pinned: false,
+  species: '', name: savedName(), phone: savedPhone(), commit: false,
 });
 
 export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
@@ -35,12 +35,11 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
   const [zoning, setZoning] = useState(false);
   const [sheets, setSheets] = useState(false);
 
-  const total = Object.values(form.items).reduce((a, b) => a + b, 0);
   const set = (patch: Partial<Form>) => { setForm((f) => ({ ...f, ...patch })); setErr(''); };
 
   function validate(s: number): string {
-    if (s === 1) { if (!form.loc || !form.addr.trim()) return 'err_loc'; if (!form.site || !form.space) return 'err_site'; }
-    if (s === 2) { if (total < 1) return 'err_trees'; if (total > SPACE(form.space)!.cap) return 'err_cap'; }
+    if (s === 1) { if (!form.loc || !form.addr.trim()) return 'err_loc'; }
+    if (s === 2) { if (!form.species) return 'err_trees'; }
     if (s === 3) { if (!form.name.trim()) return 'err_name'; if (!/^\d{10}$/.test(form.phone.replace(/\s/g, ''))) return 'err_phone'; if (!form.commit) return 'err_commit'; }
     return '';
   }
@@ -53,10 +52,11 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
     setBusy(true);
     try {
       const lo = LOC(form.loc)!;
-      const items = Object.keys(form.items).filter((k) => form.items[k] > 0).map((k) => ({ species: k, qty: form.items[k] }));
+      // Scheme: one person, one tree, on a public place.
+      const items = [{ species: form.species, qty: 1 }];
       const req = await createRequest({
         name: form.name.trim(), phone: form.phone.replace(/\s/g, ''),
-        loc: form.loc, site: form.site, space: form.space, addr: form.addr.trim(),
+        loc: form.loc, site: 'public', space: 's', addr: form.addr.trim(),
         lat: form.lat != null ? form.lat : lo.lat, lng: form.lng != null ? form.lng : lo.lng,
         items, device_id: deviceId(),
       });
@@ -67,11 +67,6 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
     } catch (ex: any) {
       setErr(ex?.message || 'Could not submit');
     } finally { setBusy(false); }
-  }
-
-  function qty(id: string, d: number) {
-    setForm((f) => ({ ...f, items: { ...f.items, [id]: clamp((f.items[id] || 0) + d, 0, 20) } }));
-    setErr('');
   }
 
   if (done) {
@@ -98,8 +93,6 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
       </>
     );
   }
-
-  const cap = form.space ? SPACE(form.space)!.cap : 0;
 
   return (
     <>
@@ -130,22 +123,6 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
             <input className="inp" id="f-addr" value={form.addr} placeholder={t('landmarkPh')}
               onChange={(e) => set({ addr: e.target.value })} />
           </div>
-          <div className="field">
-            <span className="lab">{t('siteType')}</span>
-            <div className="opts">
-              {SITES.map((s) => (
-                <button key={s.id} className={'opt' + (form.site === s.id ? ' on' : '')} onClick={() => set({ site: s.id })}>{nm(s)}</button>
-              ))}
-            </div>
-          </div>
-          <div className="field">
-            <span className="lab">{t('space')}</span>
-            <div className="opts">
-              {SPACES.map((s) => (
-                <button key={s.id} className={'opt' + (form.space === s.id ? ' on' : '')} onClick={() => set({ space: s.id })}>{nm(s)}</button>
-              ))}
-            </div>
-          </div>
           <div className="pinbox">
             <span className="lab">{t('pinHint')}</span>
             <div className="zonerow" style={{ marginTop: 6 }}>
@@ -171,42 +148,30 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
       {step === 2 && (
         <>
           <h3 style={{ marginBottom: 2 }}>{t('pickTrees')}</h3>
-          {species.map((s) => {
-            const q = form.items[s.id] || 0;
-            const big = s.spacing_m >= 10 && form.space !== 'l';
-            return (
-              <div className="sp" key={s.id}>
-                <div>
-                  <b>{nm(s)}</b>
-                  <div className="sci">{s.sci}</div>
-                  <div className="tiny">{lang === 'hi' ? s.use_hi : s.use_en} · {t('spacing', s.spacing_m)}</div>
-                </div>
-                <div className="qty">
-                  <button onClick={() => qty(s.id, -1)} aria-label="−">−</button>
-                  <output>{q}</output>
-                  <button onClick={() => qty(s.id, 1)} aria-label="+">+</button>
-                </div>
-                {big && q > 0 && <div className="wn"><span className="chip warn">{t('bigWarn')}</span></div>}
+          <p className="tiny" style={{ marginTop: 0 }}>{lang === 'hi' ? 'प्रति व्यक्ति एक पेड़। जो चाहें वह चुनें।' : 'One tree per person. Choose the one you want.'}</p>
+          {species.map((s) => (
+            <button type="button" className={'sp sp-pick' + (form.species === s.id ? ' on' : '')} key={s.id} onClick={() => set({ species: s.id })}>
+              <div>
+                <b>{nm(s)}</b>
+                <div className="sci">{s.sci}</div>
+                <div className="tiny">{lang === 'hi' ? s.use_hi : s.use_en} · {t('spacing', s.spacing_m)}</div>
               </div>
-            );
-          })}
-          <div className="totbar">
-            <span>{t('total')}</span>
-            <span style={{ color: total > cap ? 'var(--bad)' : 'inherit' }}>{total} / {cap} <span className="tiny">{t('maxFor')}</span></span>
-          </div>
+              <span className={'pickdot' + (form.species === s.id ? ' on' : '')} aria-hidden="true" />
+            </button>
+          ))}
         </>
       )}
 
       {step === 3 && (() => {
         const lo = LOC(form.loc);
+        const sp = species.find((s) => s.id === form.species);
         return (
           <>
             <div className="card">
               <div className="lab">{t('summary')}</div>
               <div style={{ marginTop: 4 }}><b>{lo ? nm(lo) : ''}</b>, {form.addr}</div>
-              <div className="tiny">{nm(SITE(form.site)!)} · {total} {t('treesU')}</div>
-              <div className="tiny">{Object.keys(form.items).filter((k) => form.items[k] > 0)
-                .map((k) => { const sp = species.find((s) => s.id === k)!; return nm(sp) + ' ×' + form.items[k]; }).join(', ')}</div>
+              <div className="tiny">{nm(SITE('public')!)} · 1 {t('treesU')}</div>
+              <div className="tiny">{sp ? nm(sp) : ''}</div>
             </div>
             <div className="field">
               <label htmlFor="f-name">{t('yourName')}</label>
@@ -231,7 +196,7 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
           ? <button className="btn" onClick={next}>{t('cont')}</button>
           : <button className="btn" onClick={submit} disabled={busy}>{busy ? '…' : t('submit')}</button>}
       </div>
-      <p className="tiny" style={{ marginTop: 10 }}>{t('win')}: {longBatch(batchFor(Date.now()))} · {t('applyBy')} {fd(cutoff(batchFor(Date.now())))}</p>
+      <p className="tiny" style={{ marginTop: 10 }}>{t('win')}: {lang === 'hi' ? hiBatch(batchFor(Date.now())) : longBatch(batchFor(Date.now()))} · {t('allYear')}</p>
       {sheets && <ZoningSheets hi={lang === 'hi'} onClose={() => setSheets(false)} />}
     </>
   );

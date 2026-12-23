@@ -66,6 +66,8 @@ export function nearestLoc(lat: number, lng: number): Locality {
 }
 
 export const SITES: SiteType[] = [
+  // Scheme is public-land only: new citizen requests record this single type.
+  { id: 'public', en: 'Public place', hi: 'सार्वजनिक स्थान' },
   { id: 'park', en: 'Park', hi: 'उद्यान' },
   { id: 'road', en: 'Roadside', hi: 'सड़क किनारा' },
   { id: 'school', en: 'School or college', hi: 'स्कूल या कॉलेज' },

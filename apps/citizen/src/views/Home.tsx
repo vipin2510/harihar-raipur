@@ -24,7 +24,7 @@ export function Home({ onTab }: { onTab: (t: Tab) => void }) {
       <div className="win">
         <small>{t('win')}</small>
         <div className="wm">{lang === 'hi' ? hiBatch(w) : longBatch(w)}</div>
-        <small>{t('applyBy')} {fd(cutoff(w))} · {dl} {t('daysLeft')}</small>
+        <small>{t('allYear')}</small>
         <br />
         <button className="btn" onClick={() => onTab('apply')}>{t('applyCta')}</button>
       </div>
