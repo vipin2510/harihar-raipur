@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { LeafMark } from '@shared/components/ui';
 import { useData, ConfigNeeded, LoadError } from '@shared/store';
-import { supabase, authOn } from '@shared/supabase';
+import { supabase } from '@shared/supabase';
+import { useStaff } from '@shared/auth';
+import { Accounts } from './views/Accounts';
 import { Overview } from './views/Overview';
 import { DemandMap } from './views/DemandMap';
 import { Requests } from './views/Requests';
@@ -10,7 +12,7 @@ import { Monitoring } from './views/Monitoring';
 import { HelpDesk } from './views/HelpDesk';
 import { Catalog } from './views/Catalog';
 
-export type DTab = 'overview' | 'map' | 'req' | 'plan' | 'mon' | 'help' | 'catalog';
+export type DTab = 'overview' | 'map' | 'req' | 'plan' | 'mon' | 'help' | 'catalog' | 'accounts';
 
 export interface NavSeed { reqStatus?: string; monCond?: string; mapCell?: string; }
 
@@ -21,11 +23,14 @@ const META: Record<DTab, [string, string]> = {
   plan: ['Planting plan', 'Materials, pits, labour and dates for each January or July batch.'],
   mon: ['Monitoring', 'Every planted tree, from citizen updates. Find silent and struggling trees early.'],
   help: ['Help desk', 'Requests from citizens for water, manure, guards and protection.'],
+  accounts: ['Accounts', 'Who can sign in to the department panel.'],
   catalog: ['Species catalog', 'The trees citizens can choose and their indicative rates and spacing.'],
 };
 
 export function App() {
   const { reqs, helps, loading, error, ready } = useData();
+  const staff = useStaff();
+  const isSuper = staff?.role === 'super_admin';
   const [tab, setTab] = useState<DTab>('overview');
   const [seed, setSeed] = useState<NavSeed>({});
 
@@ -38,6 +43,7 @@ export function App() {
     ['overview', 'Overview'], ['map', 'Demand map'], ['req', 'Requests', recv],
     ['plan', 'Planting plan'], ['mon', 'Monitoring'], ['help', 'Help desk', openH], ['catalog', 'Catalog'],
   ];
+  if (isSuper) tabs.push(['accounts', 'Accounts']);
 
   const body = !ready ? <ConfigNeeded />
     : loading ? <p className="muted">Loading…</p>
@@ -48,6 +54,7 @@ export function App() {
     : tab === 'plan' ? <PlantingPlan />
     : tab === 'mon' ? <Monitoring seed={seed} />
     : tab === 'help' ? <HelpDesk />
+    : tab === 'accounts' && isSuper ? <Accounts />
     : <Catalog />;
 
   return (
@@ -59,7 +66,8 @@ export function App() {
         </div>
         <div className="btns">
           <span className="chip leaf">Van Vibhag console</span>
-          {authOn && <button className="btn sm ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>}
+          {staff && <span className="tiny">{staff.full_name || staff.login_id} · {isSuper ? 'Super Admin' : 'Officer'}</span>}
+          <button className="btn sm ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </div>
       <div className="console">

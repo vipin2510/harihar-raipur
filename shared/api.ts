@@ -244,3 +244,13 @@ export async function resolveHelp(id: string, note: string, fallbackCrew: string
   }).eq('id', id);
   if (error) throw error;
 }
+
+// ---------------------------------------------------------------------------
+// department accounts (Super Admin only; the Edge Function checks that)
+// ---------------------------------------------------------------------------
+export async function staffAdmin(body: Record<string, unknown>): Promise<any> {
+  const { data, error } = await supabase.functions.invoke('admin-users', { body });
+  if (!error) return data;
+  const detail = await (error as any).context?.json?.().catch(() => null);
+  throw new Error(detail?.error || 'Account service is not reachable. Is the admin-users function deployed?');
+}

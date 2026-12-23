@@ -65,6 +65,17 @@ from the repo root workspace.)
 
 Citizens are identified by their browser session, so clearing browser data loses "My trees".
 
+## Department accounts
+Citizens use `/`, staff use `/department` (login always required).
+1. Run `002_auth_rls.sql`, then `003_department_roles.sql` in the SQL editor.
+2. Edge Functions: deploy `supabase/functions/admin-users` as `admin-users`, with
+   "Verify JWT with legacy secret" off (the function checks the caller itself).
+3. Create your own user in Authentication, then run the Super Admin SQL at the top of `003`.
+4. Sign in at `/department` and create officer accounts in the **Accounts** tab.
+
+Supabase sign-up stays on because citizens sign in anonymously. Anyone who
+registers through the API gets no department access.
+
 ## The end-to-end loop
 1. Citizen app → **Apply** for trees, pin the spot → request appears as *Received*.
 2. Console → **Demand map / Requests** → the request is plotted and listed → **Approve**.

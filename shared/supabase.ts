@@ -9,13 +9,21 @@ export const authOn = import.meta.env.VITE_REQUIRE_AUTH === 'true';
 
 export type Role = 'citizen' | 'officer';
 
+// Department accounts sign in with a User ID; Supabase Auth needs an email.
+// Accounts made by hand in the dashboard can still sign in with their email.
+export const toLoginEmail = (id: string) => {
+  const v = id.trim().toLowerCase();
+  return v.includes('@') ? v : `${v}@staff.harihar.invalid`;
+};
+
 // All tables live in the `harihar` schema (remember to expose it in the
 // project's API settings). supabase-js scopes every query to this schema.
 // Separate session storage per role, so an officer signing in on a shared phone
 // doesn't wipe the citizen's identity (and with it "My trees").
 const make = (role: Role) => createClient(url ?? 'http://localhost', anon ?? 'public-anon-key', {
   db: { schema: 'harihar' },
-  auth: authOn ? { persistSession: true, storageKey: 'hr-' + role } : { persistSession: false, storageKey: 'hr-' + role },
+  // the department always signs in, so its session is always kept
+  auth: { persistSession: authOn || role === 'officer', storageKey: 'hr-' + role },
 });
 
 const clients: Partial<Record<Role, SupabaseClient<any, any, any>>> = {};
