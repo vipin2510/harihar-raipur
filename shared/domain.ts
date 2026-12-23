@@ -1,7 +1,7 @@
 // Pure derivations and formatting shared by both apps (ported from the mockup).
 import type { Tree, TreeUpdate, TreeState, Request, Params, Species } from './types';
 import {
-  DAY, LAT0, LNG0, CELL, COLS, ROWS, LOC, LOCS, nearestLoc,
+  DAY, GRIDS, Grid, LOC, LOCS, nearestLoc,
   windows, batchDate,
 } from './reference';
 
@@ -12,6 +12,18 @@ export const fd = (t: string | number) => new Date(t).toLocaleDateString('en-IN'
 export const fds = (t: string | number) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 export const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
 export const daysAgo = (t: string | number) => Math.floor((Date.now() - ts(t)) / DAY);
+// Digits only; accepts a pasted +91 or 0 prefix.
+export const cleanPhone = (v: string) => {
+  let d = v.replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d.slice(0, 10);
+};
+// yyyy-mm-dd in local time (toISOString would give the previous day in India).
+export const isoDay = (t: number) => {
+  const d = new Date(t);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2);
+};
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // ---- trees ----------------------------------------------------------------
@@ -33,14 +45,11 @@ export interface Cell {
   k: string; c: number; r: number; trees: number; n: number; list: Request[];
   lat: number; lng: number; loc: ReturnType<typeof LOC>;
 }
-function cellOf(lat: number, lng: number) {
-  return { c: Math.floor((lng - LNG0) / CELL), r: Math.floor((lat - LAT0) / CELL) };
-}
-export function hotCells(list: Request[]): Cell[] {
+export function hotCells(list: Request[], g: Grid = GRIDS.city): Cell[] {
   const m: Record<string, Cell> = {};
   list.forEach((q) => {
-    const p = cellOf(q.lat, q.lng);
-    if (p.c < 0 || p.r < 0 || p.c >= COLS || p.r >= ROWS) return;
+    const p = { c: Math.floor((q.lng - g.lng0) / g.cell), r: Math.floor((q.lat - g.lat0) / g.cell) };
+    if (p.c < 0 || p.r < 0 || p.c >= g.cols || p.r >= g.rows) return;
     const k = p.r + '-' + p.c;
     let o = m[k];
     if (!o) o = m[k] = { k, c: p.c, r: p.r, trees: 0, n: 0, list: [], lat: 0, lng: 0, loc: undefined };
@@ -48,9 +57,10 @@ export function hotCells(list: Request[]): Cell[] {
   });
   return Object.keys(m).map((k) => {
     const o = m[k];
-    o.lat = LAT0 + (o.r + 0.5) * CELL;
-    o.lng = LNG0 + (o.c + 0.5) * CELL;
-    o.loc = nearestLoc(o.lat, o.lng);
+    o.lat = g.lat0 + (o.r + 0.5) * g.cell;
+    o.lng = g.lng0 + (o.c + 0.5) * g.cell;
+    // a village cell is named after the block its requests chose
+    o.loc = g === GRIDS.city ? nearestLoc(o.lat, o.lng) : LOC(o.list[0].loc);
     return o;
   }).sort((a, b) => b.trees - a.trees);
 }
@@ -95,7 +105,8 @@ export function planData(b: string, reqs: Request[], P: Params, spById: (id: str
   const saplings = mats.reduce((a, m) => a + m.cost, 0);
   const guards = trees * P.guard_cost;
   const manure = trees * P.manure_kg * P.manure_rate;
-  const ldays = Math.ceil(trees / P.pits_per_day) || 0;
+  const perDay = Math.max(1, P.pits_per_day);
+  const ldays = Math.ceil(trees / perDay);
   const labour = ldays * P.labour_rate;
   const loc: Record<string, PlanRow> = {};
   rs.forEach((r) => {
@@ -104,7 +115,7 @@ export function planData(b: string, reqs: Request[], P: Params, spById: (id: str
   });
   const rows = Object.keys(loc).map((k) => {
     const o = loc[k];
-    o.days = Math.ceil(o.trees / P.pits_per_day);
+    o.days = Math.ceil(o.trees / perDay);
     o.manure = o.trees * P.manure_kg;
     return o;
   }).sort((a, c) => c.trees - a.trees);

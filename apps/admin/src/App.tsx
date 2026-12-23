@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { LeafMark } from '@shared/components/ui';
-import { useData, ConfigNeeded } from '@shared/store';
+import { useData, ConfigNeeded, LoadError } from '@shared/store';
+import { supabase, authOn } from '@shared/supabase';
 import { Overview } from './views/Overview';
 import { DemandMap } from './views/DemandMap';
 import { Requests } from './views/Requests';
@@ -15,7 +16,7 @@ export interface NavSeed { reqStatus?: string; monCond?: string; mapCell?: strin
 
 const META: Record<DTab, [string, string]> = {
   overview: ['Overview', 'What needs a decision this week, across requests, planting and care.'],
-  map: ['Demand map', 'Requests grouped by 1.1 km grid cell, so planting can be planned where demand is.'],
+  map: ['Demand map', 'Requests grouped by grid cell, so planting can be planned where demand is.'],
   req: ['Requests', 'Applications from citizens. Approve, reject or move to the other planting window.'],
   plan: ['Planting plan', 'Materials, pits, labour and dates for each January or July batch.'],
   mon: ['Monitoring', 'Every planted tree, from citizen updates. Find silent and struggling trees early.'],
@@ -40,7 +41,7 @@ export function App() {
 
   const body = !ready ? <ConfigNeeded />
     : loading ? <p className="muted">Loading…</p>
-    : error && error !== 'config' ? <p className="err">{error}</p>
+    : error && error !== 'config' ? <LoadError message={error} />
     : tab === 'overview' ? <Overview go={go} />
     : tab === 'map' ? <DemandMap seed={seed} />
     : tab === 'req' ? <Requests seed={seed} />
@@ -56,12 +57,15 @@ export function App() {
           <LeafMark />
           <span className="bname">Hariyar Raipur</span><span className="bhi">हरियर रायपुर · एक पेड़ माँ के नाम</span>
         </div>
-        <span className="chip leaf">Van Vibhag console</span>
+        <div className="btns">
+          <span className="chip leaf">Van Vibhag console</span>
+          {authOn && <button className="btn sm ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>}
+        </div>
       </div>
       <div className="console">
         <nav className="side" aria-label="Console sections">
           {tabs.map(([k, label, ct]) => (
-            <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>
+            <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>
               {label}{ct ? <span className="ct">{ct}</span> : null}
             </button>
           ))}

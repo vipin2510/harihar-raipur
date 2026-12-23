@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { LeafMark, Icon } from '@shared/components/ui';
-import { useData, ConfigNeeded } from '@shared/store';
+import { useData, ConfigNeeded, LoadError } from '@shared/store';
 import { LangProvider, useLang } from './ctx';
 import { Home } from './views/Home';
 import { Apply } from './views/Apply';
@@ -11,22 +11,22 @@ export type Tab = 'home' | 'apply' | 'trees' | 'help';
 
 function Shell() {
   const { t, lang, setLang } = useLang();
-  const { loading, error, ready } = useData();
+  const { loading, error, ready, offline, pending, reload } = useData();
   const [tab, setTab] = useState<Tab>('home');
   const [helpTree, setHelpTree] = useState<string | undefined>();
 
   function goHelp(treeId?: string) { setHelpTree(treeId); setTab('help'); }
 
   const body = !ready ? <ConfigNeeded />
-    : loading ? <div className="center"><p className="muted">Loading…</p></div>
-    : error && error !== 'config' ? <div className="center"><p className="err">{error}</p></div>
+    : loading ? <div className="center"><p className="muted">{lang === 'hi' ? 'लोड हो रहा है…' : 'Loading…'}</p></div>
+    : error && error !== 'config' ? <LoadError message={error} hi={lang === 'hi'} />
     : tab === 'home' ? <Home onTab={setTab} />
     : tab === 'apply' ? <Apply onTab={setTab} />
     : tab === 'trees' ? <Trees onHelp={goHelp} />
     : <Help initialTree={helpTree} onTab={setTab} />;
 
   const TabBtn = ({ k, icon, label }: { k: Tab; icon: string; label: string }) => (
-    <button className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k !== 'help') setHelpTree(undefined); }}>
+    <button className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); if (k !== 'help') setHelpTree(undefined); }}>
       <Icon name={icon} />{t(label)}
     </button>
   );
@@ -43,7 +43,15 @@ function Shell() {
             {lang === 'hi' ? 'English' : 'हिन्दी'}
           </button>
         </div>
-        <div className="pbody">{body}</div>
+        <div className="pbody" key={tab}>
+          {(offline || pending > 0) && !loading && (
+            <div className="nudge" role="status">
+              {offline && <div>{t('offlineB')}</div>}
+              {pending > 0 && <><b>{t('pendingN', pending)}</b><button className="btn sm" onClick={() => reload()}>{t('sendNow')}</button></>}
+            </div>
+          )}
+          {body}
+        </div>
         <nav className="tabbar">
           <TabBtn k="home" icon="home" label="nav_home" />
           <TabBtn k="apply" icon="plus" label="nav_apply" />

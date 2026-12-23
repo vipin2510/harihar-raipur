@@ -7,10 +7,15 @@ import type { Locality, SiteType, Space } from './types';
 
 export const DAY = 864e5;
 
-// Raipur demand grid
-export const LAT0 = 21.195, LNG0 = 81.585, CELL = 0.01;
-export const COLS = 12, ROWS = 10, PX = 56;
-export const MW = COLS * PX, MH = ROWS * PX;
+// Demand grids. PX is the drawn size of one cell.
+export const PX = 56;
+export interface Grid { lat0: number; lng0: number; cell: number; cols: number; rows: number; }
+export type Area = 'city' | 'district';
+export const GRIDS: Record<Area, Grid> = {
+  city: { lat0: 21.195, lng0: 81.585, cell: 0.01, cols: 12, rows: 10 },
+  // Approximate extent of Raipur district (about 8 km per cell).
+  district: { lat0: 20.80, lng0: 81.45, cell: 0.075, cols: 10, rows: 11 },
+};
 
 export const LOCS: Locality[] = [
   { id: 'kabir', en: 'Kabir Nagar', hi: 'कबीर नगर', lat: 21.2810, lng: 81.6680, w: 2 },
@@ -30,7 +35,15 @@ export const LOCS: Locality[] = [
   { id: 'sarona', en: 'Sarona', hi: 'सरोना', lat: 21.2250, lng: 81.6820, w: 3 },
   { id: 'saddu', en: 'Saddu', hi: 'सड्डू', lat: 21.2020, lng: 81.6900, w: 2 },
 ];
-export const LOC = (id: string) => LOCS.find((l) => l.id === id);
+// Rural development blocks of Raipur district, placed at approximately the block town.
+export const BLOCKS: Locality[] = [
+  { id: 'blk-dharsiwa', en: 'Dharsiwa block', hi: 'धरसीवां विकासखंड', lat: 21.40, lng: 81.66, w: 0 },
+  { id: 'blk-tilda', en: 'Tilda block', hi: 'तिल्दा विकासखंड', lat: 21.55, lng: 81.79, w: 0 },
+  { id: 'blk-arang', en: 'Arang block', hi: 'आरंग विकासखंड', lat: 21.20, lng: 81.97, w: 0 },
+  { id: 'blk-abhanpur', en: 'Abhanpur block', hi: 'अभनपुर विकासखंड', lat: 21.05, lng: 81.74, w: 0 },
+];
+export const ALL_LOCS = [...LOCS, ...BLOCKS];
+export const LOC = (id: string) => ALL_LOCS.find((l) => l.id === id);
 
 // ---- Raipur Development Plan 2031 zoning overlay ---------------------------
 // The official DP-2031 land-use sheet comes as 7 plot panels (A–G) that tile
@@ -55,6 +68,9 @@ export const DP2031 = {
     { id: 'g', en: 'Panel G · South tip',    hi: 'पैनल G · दक्षिण छोर',      href: '/dp2031/g.webp' },
   ],
 } as const;
+
+export const inMap = (lat: number, lng: number, g: Grid = GRIDS.city) =>
+  lat >= g.lat0 && lat < g.lat0 + g.rows * g.cell && lng >= g.lng0 && lng < g.lng0 + g.cols * g.cell;
 
 export function nearestLoc(lat: number, lng: number): Locality {
   let best = LOCS[0], bd = 1e9;

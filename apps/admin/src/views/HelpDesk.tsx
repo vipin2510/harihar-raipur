@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useData, useToast } from '@shared/store';
+import { useData, useAction } from '@shared/store';
 import { daysAgo } from '@shared/domain';
 import { HELP_PRI, PRIC, CREWS, LOC } from '@shared/reference';
 import { assignHelp, resolveHelp } from '@shared/api';
@@ -11,8 +11,8 @@ const PR_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
 const TABS: [string, string][] = [['open', 'Needs action'], ['assigned', 'Assigned'], ['resolved', 'Resolved'], ['all', 'All']];
 
 export function HelpDesk() {
-  const { helps, trees, spById, reload } = useData();
-  const toast = useToast();
+  const { helps, trees, spById } = useData();
+  const { busy, run } = useAction();
   const [tab, setTab] = useState('open');
   const [openId, setOpenId] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -23,8 +23,11 @@ export function HelpDesk() {
       return (rank(a) - rank(b)) || (+new Date(a.created_at) - +new Date(b.created_at));
     });
 
-  async function assign(id: string, crew: string) { await assignHelp(id, crew || null); await reload(); }
-  async function resolve(id: string) { await resolveHelp(id, note.trim(), CREWS[0]); setOpenId(null); setNote(''); toast('Marked resolved. The citizen sees it in the app.'); await reload(); }
+  const assign = (id: string, crew: string) => run(() => assignHelp(id, crew || null));
+  async function resolve(id: string) {
+    const ok = await run(() => resolveHelp(id, note.trim(), CREWS[0]), 'Marked resolved. The citizen sees it in the app.');
+    if (ok) { setOpenId(null); setNote(''); }
+  }
 
   return (
     <>
@@ -47,7 +50,7 @@ export function HelpDesk() {
                     <td><span className={'chip ' + (x.status === 'resolved' ? 'good' : x.status === 'assigned' ? 'leaf' : 'warn')}>{I18N.en['hs_' + x.status]}</span></td>
                     <td>{x.status === 'resolved'
                       ? <span className="tiny">{x.assignee || ''}</span>
-                      : <select className="sel" value={x.assignee || ''} aria-label="Assign crew" onChange={(e) => assign(x.id, e.target.value)}>
+                      : <select className="sel" value={x.assignee || ''} aria-label="Assign crew" disabled={busy} onChange={(e) => assign(x.id, e.target.value)}>
                           <option value="">Assign crew</option>{CREWS.map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>}
                     </td>
@@ -56,8 +59,8 @@ export function HelpDesk() {
                   {openId === x.id && (
                     <tr><td colSpan={8}>
                       <div className="btns" style={{ alignItems: 'flex-start' }}>
-                        <textarea className="txa" style={{ maxWidth: 420 }} placeholder="What was done?" value={note} onChange={(e) => setNote(e.target.value)} />
-                        <button className="btn sm" onClick={() => resolve(x.id)}>Mark resolved</button>
+                        <textarea className="txa" style={{ maxWidth: 420 }} placeholder="What was done?" aria-label="What was done?" value={note} onChange={(e) => setNote(e.target.value)} />
+                        <button className="btn sm" disabled={busy} onClick={() => resolve(x.id)}>Mark resolved</button>
                       </div>
                     </td></tr>
                   )}

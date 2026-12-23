@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
-import { useData, useToast } from '@shared/store';
+import { useData, useToast, errorText } from '@shared/store';
 import { useLang } from '../ctx';
 import type { Tab } from '../App';
 import { deviceId, savedPhone } from '@shared/device';
 import { HELP_TYPES, HELP_SLA, LOC } from '@shared/reference';
-import { fd } from '@shared/domain';
+import { fd, cleanPhone } from '@shared/domain';
 import { createHelp } from '@shared/api';
 import { readPhoto } from '@shared/photo';
 import { Icon } from '@shared/components/ui';
 import type { HelpRequest } from '@shared/types';
 
 export function Help({ initialTree, onTab }: { initialTree?: string; onTab: (t: Tab) => void }) {
-  const { t } = useLang();
+  const { t, lang, nm } = useLang();
   const { trees, helps, spById, reload } = useData();
   const toast = useToast();
   const did = deviceId();
@@ -39,15 +39,16 @@ export function Help({ initialTree, onTab }: { initialTree?: string; onTab: (t: 
   };
 
   async function send() {
-    const e = !type ? 'err_htype' : !tree ? 'err_tree' : !/^\d{10}$/.test(phone.replace(/\s/g, '')) ? 'err_phone' : '';
+    const e = !type ? 'err_htype' : !tree ? 'err_tree' : !/^\d{10}$/.test(phone) ? 'err_phone' : '';
     if (e) { setErr(t(e)); return; }
+    if (busy) return;
     setBusy(true);
     try {
-      const rec = await createHelp({ tree_id: tree, type, note: note.trim(), photo, urgent, phone: phone.replace(/\s/g, ''), device_id: did });
+      const rec = await createHelp({ tree_id: tree, type, note: note.trim(), photo, urgent, phone, device_id: did });
       setDone(rec); setType(''); setTree(''); setNote(''); setPhoto(null); setUrgent(false); setErr('');
       toast(t('helpSent'));
       await reload();
-    } catch (ex: any) { setErr(ex?.message || 'Could not send'); }
+    } catch (ex: any) { setErr(errorText(ex, lang === 'hi')); }
     finally { setBusy(false); }
   }
 
@@ -86,7 +87,7 @@ export function Help({ initialTree, onTab }: { initialTree?: string; onTab: (t: 
           <div className="lab" style={{ marginTop: 14 }}>{t('helpStep1')}</div>
           <div className="hgrid">
             {HELP_TYPES.map((k) => (
-              <button key={k} className={'hopt' + (type === k ? ' on' : '')} onClick={() => { setType(k); setErr(''); setDone(null); }}>
+              <button key={k} className={'hopt' + (type === k ? ' on' : '')} aria-pressed={type === k} onClick={() => { setType(k); setErr(''); setDone(null); }}>
                 <b>{t('h_' + k)}</b><span className="chip">{respShort(k)}</span><span>{t('hd_' + k)}</span>
               </button>
             ))}
@@ -104,8 +105,8 @@ export function Help({ initialTree, onTab }: { initialTree?: string; onTab: (t: 
                 {myTrees.map((tr) => {
                   const sp = spById(tr.species);
                   return (
-                    <button key={tr.id} className={'opt' + (tree === tr.id ? ' on' : '')} onClick={() => { setTree(tr.id); setErr(''); }}>
-                      {sp ? sp.en : tr.species} <span className="tiny">{tr.code}</span>
+                    <button key={tr.id} className={'opt' + (tree === tr.id ? ' on' : '')} aria-pressed={tree === tr.id} onClick={() => { setTree(tr.id); setErr(''); }}>
+                      {sp ? nm(sp) : tr.species} <span className="tiny">{tr.code}</span>
                     </button>
                   );
                 })}
@@ -116,14 +117,19 @@ export function Help({ initialTree, onTab }: { initialTree?: string; onTab: (t: 
                 <textarea className="txa" id="h-note" value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
               <div className="field">
-                <label>{t('addPhoto')}</label>
-                <input type="file" accept="image/*" className="inp"
-                  onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPhoto(await readPhoto(f)); }} />
+                <label htmlFor="h-photo">{t('addPhoto')}</label>
+                <input id="h-photo" type="file" accept="image/*" className="inp"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]; if (!f) return;
+                    const u = await readPhoto(f);
+                    if (!u) toast(lang === 'hi' ? 'फोटो पढ़ी नहीं जा सकी। दूसरी फोटो चुनें।' : 'Could not read that photo. Try another one.');
+                    setPhoto(u);
+                  }} />
                 <div style={{ marginTop: 6 }}>{photo && <img className="ph" src={photo} alt="" />}</div>
               </div>
               <div className="field">
                 <label htmlFor="h-phone">{t('contactPh')}</label>
-                <input className="inp" id="h-phone" value={phone} inputMode="numeric" maxLength={10} onChange={(e) => setPhone(e.target.value)} />
+                <input className="inp" id="h-phone" value={phone} type="tel" inputMode="numeric" autoComplete="tel" onChange={(e) => setPhone(cleanPhone(e.target.value))} />
               </div>
               <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, marginBottom: 12 }}>
                 <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} style={{ marginTop: 4, width: 18, height: 18 }} />
@@ -143,7 +149,7 @@ export function Help({ initialTree, onTab }: { initialTree?: string; onTab: (t: 
         return (
           <div className="card" key={x.id}>
             <div className="row">
-              <div><h3>{sp ? sp.en : ''}</h3><div className="tiny">{x.code} · {fd(x.created_at)}</div></div>
+              <div><h3>{sp ? nm(sp) : ''}</h3><div className="tiny">{x.code} · {fd(x.created_at)}</div></div>
               {x.urgent && <span className="chip bad">!</span>}
             </div>
             <div style={{ marginTop: 6, fontSize: 14 }}><b>{t('h_' + x.type)}</b>{x.note ? '. ' + x.note : ''}</div>

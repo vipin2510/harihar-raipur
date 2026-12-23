@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DataProvider, ToastProvider } from '@shared/store';
+import { AuthGate } from '@shared/auth';
 import { App as CitizenApp } from '../../citizen/src/App';
 import { App as AdminApp } from '../../admin/src/App';
 
@@ -23,6 +24,16 @@ function initialRole(): Role {
 export function Root() {
   const [role, setRole] = useState<Role>(initialRole);
   const [device, setDevice] = useState<Device>(() => (localStorage.getItem(DEV_KEY) === 'mobile' ? 'mobile' : 'desktop'));
+
+  // Follow #citizen / #admin links opened while the app is already loaded.
+  useEffect(() => {
+    const onHash = () => {
+      const h = location.hash.replace('#', '');
+      if (h === 'admin' || h === 'citizen') setRole(h);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   function pick(r: Role) {
     setRole(r);
@@ -58,17 +69,21 @@ export function Root() {
       </div>
       <div className={'roleview' + (forceMobile ? ' dev-mobile' : '')} key={role}>
         {role === 'citizen' ? (
-          <DataProvider>
-            <ToastProvider>
-              <CitizenApp />
-            </ToastProvider>
-          </DataProvider>
+          <AuthGate role="citizen">
+            <DataProvider>
+              <ToastProvider>
+                <CitizenApp />
+              </ToastProvider>
+            </DataProvider>
+          </AuthGate>
         ) : (
-          <DataProvider includeInactiveSpecies>
-            <ToastProvider>
-              <AdminApp />
-            </ToastProvider>
-          </DataProvider>
+          <AuthGate role="officer">
+            <DataProvider includeInactiveSpecies>
+              <ToastProvider>
+                <AdminApp />
+              </ToastProvider>
+            </DataProvider>
+          </AuthGate>
         )}
       </div>
     </>

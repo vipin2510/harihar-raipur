@@ -56,6 +56,15 @@ Create two Vercel projects from this repo:
 (Vite is auto-detected. The shared folder is picked up because Vercel installs
 from the repo root workspace.)
 
+## Turning on login (before real users)
+1. Run `supabase/migrations/002_auth_rls.sql` in the SQL editor. It replaces the open demo policies.
+2. Authentication settings: enable **Anonymous sign-ins** and **Email**; turn on CAPTCHA/rate limits.
+3. Create officer users, then add each to `harihar.officers` (the SQL is at the top of the migration).
+4. Set `VITE_REQUIRE_AUTH=true` for every deployed app and redeploy. Do steps 1 and 4 together:
+   the old build stops working once the migration has run.
+
+Citizens are identified by their browser session, so clearing browser data loses "My trees".
+
 ## The end-to-end loop
 1. Citizen app → **Apply** for trees, pin the spot → request appears as *Received*.
 2. Console → **Demand map / Requests** → the request is plotted and listed → **Approve**.

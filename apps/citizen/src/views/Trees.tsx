@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useData, useToast } from '@shared/store';
+import { useData, useToast, useAction } from '@shared/store';
 import { useLang } from '../ctx';
 import { deviceId } from '@shared/device';
 import { LOC, longBatch, hiBatch, CHIPC } from '@shared/reference';
@@ -7,6 +7,7 @@ import { treeState, lastU, daysAgo, fd, fds, itemsText } from '@shared/domain';
 import { addUpdate } from '@shared/api';
 import { readPhoto } from '@shared/photo';
 import { Icon } from '@shared/components/ui';
+import { Photo } from '@shared/components/Photo';
 import type { Request, Tree, TreeCond } from '@shared/types';
 
 const ORDER = ['received', 'approved', 'pit_dug', 'planted'];
@@ -27,11 +28,11 @@ function ReqSteps({ r }: { r: Request }) {
 interface Sheet { cond: TreeCond; h: string; note: string; photo: string | null; err: string; }
 
 function TreeCard({ tree, onHelp }: { tree: Tree; onHelp: (id: string) => void }) {
-  const { t, nm } = useLang();
-  const { spById, reload } = useData();
+  const { t, nm, lang } = useLang();
+  const { spById } = useData();
   const toast = useToast();
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction(lang === 'hi');
 
   const sp = spById(tree.species);
   const u = lastU(tree);
@@ -43,17 +44,14 @@ function TreeCard({ tree, onHelp }: { tree: Tree; onHelp: (id: string) => void }
     if (!sheet) return;
     const h = parseFloat(sheet.h);
     if (!(h >= 1 && h <= 2000)) { setSheet({ ...sheet, err: t('err_h') }); return; }
-    setBusy(true);
-    try {
-      await addUpdate(tree.id, Math.round(h), sheet.cond, sheet.note.trim(), sheet.photo, 'citizen');
-      setSheet(null); toast(t('saved')); await reload();
-    } finally { setBusy(false); }
+    const ok = await run(() => addUpdate(tree.id, Math.round(h), sheet.cond, sheet.note.trim(), sheet.photo, 'citizen'), t('saved'));
+    if (ok) setSheet(null); // on failure keep what the citizen typed
   }
 
   return (
     <div className="card tcard">
       <div className="row">
-        <div><h3>{sp ? nm(sp) : tree.species}</h3><div className="tiny">{tree.code} · {nm(LOC(tree.loc)!)}</div></div>
+        <div><h3>{sp ? nm(sp) : tree.species}</h3><div className="tiny">{tree.code} · {LOC(tree.loc) ? nm(LOC(tree.loc)!) : tree.loc}</div></div>
         <span className={'chip ' + CHIPC[st]}>{t('c_' + st)}</span>
       </div>
       <div className="meta">
@@ -61,7 +59,7 @@ function TreeCard({ tree, onHelp }: { tree: Tree; onHelp: (id: string) => void }
         <span>{t('height')}: <b>{u.height_cm} cm</b> (+{u.height_cm - first.height_cm})</span>
         <span>{t('lastUpd')}: {u.by === 'dept' && tree.updates.length <= 1 ? t('never') : fds(u.ts)}</span>
       </div>
-      {u.photo && <img className="ph" src={u.photo} alt="" />}
+      {u.photo && <Photo className="ph" src={u.photo} />}
       <div className="acts">
         <button className="btn sm" onClick={() => setSheet(sheet ? null : { cond: 'ok', h: String(u.height_cm || ''), note: '', photo: null, err: '' })}>
           <Icon name="cam" /> {t('addUpd')}
@@ -71,26 +69,31 @@ function TreeCard({ tree, onHelp }: { tree: Tree; onHelp: (id: string) => void }
       {sheet && (
         <div className="sheet">
           <div className="field">
-            <label>{t('heightCm')}</label>
-            <input className="inp" type="number" inputMode="numeric" min={1} max={2000} value={sheet.h}
+            <label htmlFor={'h-' + tree.id}>{t('heightCm')}</label>
+            <input id={'h-' + tree.id} className="inp" type="number" inputMode="numeric" min={1} max={2000} value={sheet.h}
               onChange={(e) => setSheet({ ...sheet, h: e.target.value })} />
           </div>
           <div className="field">
             <span className="lab">{t('howLooks')}</span>
             <div className="opts">
               {(['thriving', 'ok', 'stressed', 'dying', 'dead'] as TreeCond[]).map((k) => (
-                <button key={k} className={'opt' + (sheet.cond === k ? ' on' : '')} onClick={() => setSheet({ ...sheet, cond: k })}>{t('c_' + k)}</button>
+                <button key={k} className={'opt' + (sheet.cond === k ? ' on' : '')} aria-pressed={sheet.cond === k} onClick={() => setSheet({ ...sheet, cond: k })}>{t('c_' + k)}</button>
               ))}
             </div>
           </div>
           <div className="field">
-            <label>{t('note')}</label>
-            <textarea className="txa" value={sheet.note} onChange={(e) => setSheet({ ...sheet, note: e.target.value })} />
+            <label htmlFor={'n-' + tree.id}>{t('note')}</label>
+            <textarea id={'n-' + tree.id} className="txa" value={sheet.note} onChange={(e) => setSheet({ ...sheet, note: e.target.value })} />
           </div>
           <div className="field">
-            <label>{t('addPhoto')}</label>
-            <input type="file" accept="image/*" className="inp"
-              onChange={async (e) => { const f = e.target.files?.[0]; if (f) setSheet((s) => s && ({ ...s, photo: null })); if (f) { const u2 = await readPhoto(f); setSheet((s) => s && ({ ...s, photo: u2 })); } }} />
+            <label htmlFor={'p-' + tree.id}>{t('addPhoto')}</label>
+            <input id={'p-' + tree.id} type="file" accept="image/*" className="inp"
+              onChange={async (e) => {
+                const f = e.target.files?.[0]; if (!f) return;
+                const u2 = await readPhoto(f);
+                if (!u2) toast(lang === 'hi' ? 'फोटो पढ़ी नहीं जा सकी। दूसरी फोटो चुनें।' : 'Could not read that photo. Try another one.');
+                setSheet((s) => s && ({ ...s, photo: u2 }));
+              }} />
             <div style={{ marginTop: 6 }}>{sheet.photo && <img className="ph" src={sheet.photo} alt="" />}</div>
           </div>
           {sheet.err && <div className="err">{sheet.err}</div>}

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { Lang } from '@shared/types';
 import { makeT } from '@shared/i18n';
 
@@ -11,7 +11,14 @@ interface LangCtx {
 const Ctx = createContext<LangCtx | null>(null);
 
 export function LangProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLang] = useState<Lang>('en');
+  const [lang, setLang] = useState<Lang>(() => {
+    try { return localStorage.getItem('harihar-lang') === 'hi' ? 'hi' : 'en'; } catch { return 'en'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('harihar-lang', lang); } catch { /* ignore */ }
+    document.documentElement.lang = lang;
+    return () => { document.documentElement.lang = 'en'; };
+  }, [lang]);
   const t = makeT(lang);
   const nm = (o: { en: string; hi: string }) => (lang === 'hi' ? o.hi : o.en);
   return <Ctx.Provider value={{ lang, setLang, t, nm }}>{children}</Ctx.Provider>;

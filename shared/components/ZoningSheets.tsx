@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DP2031 } from '../reference';
 
 // Full-screen viewer for the 7 Raipur DP-2031 zoning sheets (panels A–G).
@@ -7,6 +7,11 @@ export function ZoningSheets({ hi, onClose }: { hi?: boolean; onClose: () => voi
   const [open, setOpen] = useState<number | null>(null);
   const [zoom, setZoom] = useState(false);
   const sheet = open != null ? DP2031.sheets[open] : null;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const name = (s: { en: string; hi: string }) => (hi ? s.hi : s.en);
 
   return (
@@ -27,7 +32,7 @@ export function ZoningSheets({ hi, onClose }: { hi?: boolean; onClose: () => voi
             </button>
           </>
         )}
-        <button className="btn sm" onClick={onClose} aria-label="Close">✕</button>
+        <button className="btn sm" onClick={onClose} aria-label="Close" autoFocus>✕</button>
       </div>
 
       {sheet ? (

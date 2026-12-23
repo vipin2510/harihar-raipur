@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useData, useToast } from '@shared/store';
-import { planData, woText, inr, fd, fds, rel, allBatches } from '@shared/domain';
+import { useData, useToast, useAction, errorText } from '@shared/store';
+import { planData, woText, inr, fd, fds, rel, allBatches, isoDay } from '@shared/domain';
 import { batchDate, longBatch, nextWindow, DAY, LOC } from '@shared/reference';
 import { saveParams, bulkSetStatus, plantBatch } from '@shared/api';
 import type { Params } from '@shared/types';
@@ -16,16 +16,31 @@ const TIMELINE: [string, number, number?][] = [
   ['Planting day', 0], ['First watering round', 1, 7], ['First citizen update due', 30],
 ];
 
+// Saves when the field is left, so typing isn't interrupted or saved half-done.
+function ParamInput({ id, value, min, onSave }: { id: string; value: number; min: number; onSave: (v: number) => Promise<boolean> }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  async function commit() {
+    const n = Math.round(Number(draft));
+    if (draft.trim() === '' || !Number.isFinite(n) || n < min) { setDraft(String(value)); return; }
+    setDraft(String(n));
+    if (n !== value && !(await onSave(n))) setDraft(String(value));
+  }
+  return (
+    <input id={id} className="inp" type="number" inputMode="numeric" min={min} value={draft}
+      onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+  );
+}
+
 export function PlantingPlan() {
   const { reqs, params, spById, reload } = useData();
   const toast = useToast();
   const [batch, setBatch] = useState(nextWindow(Date.now()));
-  const [p, setP] = useState<Params | null>(params);
   const [planDate, setPlanDate] = useState<Record<string, number>>({});
   const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => { setP(params); }, [params]);
+  const { busy, run } = useAction();
+  const p = params;
   if (!p) return <p className="muted">Loading…</p>;
 
   const pd = planData(batch, reqs, p, spById);
@@ -33,23 +48,15 @@ export function PlantingPlan() {
   const batches = allBatches(reqs).filter((x) => batchDate(x) > Date.now() - 60 * DAY || reqs.some((r) => r.batch === x && r.status !== 'planted' && r.status !== 'rejected'));
 
   async function setParam(k: keyof Params, v: number) {
-    const np = { ...p!, [k]: v >= 0 ? v : 0 };
-    setP(np); await saveParams(np); await reload();
+    try { await saveParams({ [k]: v }); await reload(); return true; }
+    catch (e) { toast(errorText(e)); return false; }
   }
-  async function approvePending() {
-    const ids = reqs.filter((r) => r.batch === batch && r.status === 'received').map((r) => r.id);
-    await bulkSetStatus(ids, 'approved'); await reload();
-  }
-  async function pitsDug() {
-    const ids = reqs.filter((r) => r.batch === batch && r.status === 'approved').map((r) => r.id);
-    await bulkSetStatus(ids, 'pit_dug'); toast('Citizens can now see “Pit dug”'); await reload();
-  }
+  const idsWith = (s: string) => reqs.filter((r) => r.batch === batch && r.status === s).map((r) => r.id);
+  const approvePending = () => run(() => bulkSetStatus(idsWith('received'), 'approved'));
+  const pitsDug = () => run(() => bulkSetStatus(idsWith('approved'), 'pit_dug'), 'Citizens can now see “Pit dug”');
   async function plant() {
-    setBusy(true);
-    try {
-      const n = await plantBatch(pd.rs, spById);
-      setConfirm(false); toast(n + ' trees now under monitoring'); await reload();
-    } finally { setBusy(false); }
+    const n = pd.rs.reduce((a, r) => a + r.total, 0);
+    if (await run(() => plantBatch(pd.rs, spById), n + ' trees now under monitoring')) setConfirm(false);
   }
   function copyWO() {
     const tx = woText(batch, pd, longBatch);
@@ -65,13 +72,13 @@ export function PlantingPlan() {
 
       <div className="panel" style={{ marginBottom: 20 }}>
         <div className="par">
-          <div className="field"><label>Planting target date</label>
-            <input className="inp" type="date" value={new Date(T0).toISOString().slice(0, 10)}
+          <div className="field"><label htmlFor="pp-date">Planting target date</label>
+            <input id="pp-date" className="inp" type="date" value={isoDay(T0)}
               onChange={(e) => { if (e.target.value) { const [y, m, d] = e.target.value.split('-').map(Number); setPlanDate({ ...planDate, [batch]: new Date(y, m - 1, d).getTime() }); } }} />
           </div>
           {PARAM_FIELDS.map(([k, label]) => (
-            <div className="field" key={k}><label>{label}</label>
-              <input className="inp" type="number" min={0} value={p[k]} onChange={(e) => setParam(k, parseFloat(e.target.value))} />
+            <div className="field" key={k}><label htmlFor={'pp-' + k}>{label}</label>
+              <ParamInput id={'pp-' + k} value={p[k]} min={k === 'pits_per_day' ? 1 : 0} onSave={(v) => setParam(k, v)} />
             </div>
           ))}
         </div>
@@ -87,8 +94,8 @@ export function PlantingPlan() {
       </div>
 
       <div className="btns" style={{ marginBottom: 6 }}>
-        <button className="btn sm" disabled={!pd.pending} onClick={approvePending}>Approve {pd.pending} pending</button>
-        <button className="btn sm" disabled={!pd.approved} onClick={pitsDug}>Mark {pd.approved} sites pits dug</button>
+        <button className="btn sm" disabled={busy || !pd.pending} onClick={approvePending}>Approve {pd.pending} pending</button>
+        <button className="btn sm" disabled={busy || !pd.approved} onClick={pitsDug}>Mark {pd.approved} sites pits dug</button>
         {confirm ? <>
           <button className="btn sm warn" disabled={busy} onClick={plant}>Confirm: create {pd.rs.reduce((a, r) => a + r.total, 0)} tree records</button>
           <button className="btn sm ghost" onClick={() => setConfirm(false)}>Cancel</button>

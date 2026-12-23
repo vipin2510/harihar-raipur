@@ -1,5 +1,5 @@
 import React from 'react';
-import { LAT0, LNG0, CELL, COLS, ROWS, PX, MW, MH, LOCS } from '../reference';
+import { GRIDS, PX, LOCS, BLOCKS, Area } from '../reference';
 import type { Cell } from '../domain';
 
 export interface MapPoint { lat: number; lng: number; cls: string; title?: string; r?: number; id?: string; clickable?: boolean; }
@@ -8,6 +8,7 @@ export interface MapPoint { lat: number; lng: number; cls: string; title?: strin
 export interface MapOverlay { href: string; south: number; west: number; north: number; east: number; opacity?: number; }
 
 interface Props {
+  area?: Area;
   overlay?: MapOverlay | null;
   cells?: Cell[];
   minTrees?: number | null;
@@ -25,6 +26,11 @@ interface Props {
 
 export function MapSVG(props: Props) {
   const { overlay, cells = [], minTrees, sel, cellAct, points = [], pin, hi, label, pinMode } = props;
+  const area = props.area || 'city';
+  const { lat0: LAT0, lng0: LNG0, cell: CELL, cols: COLS, rows: ROWS } = GRIDS[area];
+  const MW = COLS * PX, MH = ROWS * PX;
+  const places = area === 'city' ? LOCS
+    : [...BLOCKS, { id: 'city', en: 'Raipur city', hi: 'रायपुर शहर', lat: 21.25, lng: 81.63, w: 0 }];
   const max = Math.max(1, ...cells.map((c) => c.trees));
   const gridPaths: string[] = [];
   for (let c = 0; c <= COLS; c++) gridPaths.push(`M${c * PX} 0V${MH}`);
@@ -84,7 +90,7 @@ export function MapSVG(props: Props) {
         const [sr, sc] = sel.split('-').map(Number);
         return <rect className="msel" x={sc * PX + 1.5} y={MH - (sr + 1) * PX + 1.5} width={PX - 3} height={PX - 3} pointerEvents="none" />;
       })()}
-      {LOCS.map((l) => {
+      {places.map((l) => {
         const x = (l.lng - LNG0) / CELL * PX, y = MH - (l.lat - LAT0) / CELL * PX;
         return (
           <g key={l.id}>

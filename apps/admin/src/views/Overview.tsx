@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useData } from '@shared/store';
 import type { DTab, NavSeed } from '../App';
 import { activeReqs, hotCells, treeState, daysAgo, fd } from '@shared/domain';
-import { nextWindow, cutoff, batchDate, longBatch, DAY } from '@shared/reference';
+import { nextWindow, batchDate, longBatch } from '@shared/reference';
 import { I18N } from '@shared/i18n';
 
 const STATUSES = ['received', 'approved', 'pit_dug', 'planted', 'rejected'];
@@ -16,11 +16,10 @@ export function Overview({ go }: { go: (t: DTab, s?: NavSeed) => void }) {
   const demand = act.reduce((a, r) => a + r.total, 0);
   const hot = hotCells(act).filter((c) => c.trees >= minTrees);
   const alive = trees.filter((t) => treeState(t) !== 'dead').length;
-  const surv = trees.length ? Math.round(alive / trees.length * 100) : 0;
+  const surv = trees.length ? Math.round(alive / trees.length * 100) + '%' : '—';
   const openH = helps.filter((h) => h.status !== 'resolved').length;
   const w = nextWindow(Date.now());
   const wr = reqs.filter((r) => r.batch === w);
-  const dl = Math.max(0, Math.ceil((cutoff(w) - Date.now()) / DAY));
   const cnt = (s: string) => wr.filter((r) => r.status === s).length;
   const silent = trees.filter((t) => treeState(t) === 'silent').length;
   const dead = trees.filter((t) => treeState(t) === 'dead').length;
@@ -34,7 +33,7 @@ export function Overview({ go }: { go: (t: DTab, s?: NavSeed) => void }) {
         <div className="kpi"><span>Requests to review</span><b>{recv}</b><small>received, not yet approved</small></div>
         <div className="kpi"><span>Trees in demand</span><b>{demand}</b><small>{act.length} open requests</small></div>
         <div className="kpi"><span>Hotspots</span><b>{hot.length}</b><small>cells with {minTrees}+ trees</small></div>
-        <div className="kpi"><span>Survival</span><b>{surv}%</b><small>{alive} of {trees.length} planted trees</small></div>
+        <div className="kpi"><span>Survival</span><b>{surv}</b><small>{alive} of {trees.length} planted trees</small></div>
         <div className="kpi"><span>Open help requests</span><b>{openH}</b><small>{oldest ? 'oldest ' + daysAgo(oldest.created_at) + ' days' : 'none waiting'}</small></div>
       </div>
 

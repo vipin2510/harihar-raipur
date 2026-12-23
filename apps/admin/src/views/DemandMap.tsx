@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useData, useToast } from '@shared/store';
+import { useData, useAction } from '@shared/store';
 import type { NavSeed } from '../App';
 import { activeReqs, hotCells, allBatches, Cell } from '@shared/domain';
 import { bulkSetStatus } from '@shared/api';
@@ -7,7 +7,7 @@ import { MapSVG, MapPoint } from '@shared/components/MapSVG';
 import { ZoningSheets } from '@shared/components/ZoningSheets';
 import type { Request } from '@shared/types';
 import { I18N } from '@shared/i18n';
-import { LOC, DP2031 } from '@shared/reference';
+import { LOC, DP2031, inMap, GRIDS, Area } from '@shared/reference';
 
 const STC: Record<string, string> = { received: 'info', approved: 'leaf', pit_dug: 'soil', planted: 'good', rejected: 'bad' };
 
@@ -41,8 +41,8 @@ function CellDetail({ c, onApprove }: { c: Cell; onApprove: (ids: string[]) => v
 }
 
 export function DemandMap({ seed }: { seed: NavSeed }) {
-  const { reqs, reload } = useData();
-  const toast = useToast();
+  const { reqs } = useData();
+  const { run } = useAction();
   const [mapStatus, setMapStatus] = useState<'active' | 'planted' | 'all'>('active');
   const [mapBatch, setMapBatch] = useState('all');
   const [minTrees, setMinTrees] = useState(8);
@@ -51,34 +51,42 @@ export function DemandMap({ seed }: { seed: NavSeed }) {
   const [zoningOp, setZoningOp] = useState(0.55);
   const [sheets, setSheets] = useState(false);
 
+  const [area, setArea] = useState<Area>('city');
   let list: Request[] = reqs;
   if (mapStatus === 'active') list = activeReqs(reqs);
   else if (mapStatus === 'planted') list = reqs.filter((r) => r.status === 'planted');
   else list = reqs.filter((r) => r.status !== 'rejected');
   if (mapBatch !== 'all') list = list.filter((r) => r.batch === mapBatch);
 
-  const cells = hotCells(list);
+  const cells = hotCells(list, GRIDS[area]);
+  const outside = list.filter((r) => !inMap(r.lat, r.lng, GRIDS[area])).length;
   const hot = cells.filter((c) => c.trees >= minTrees);
   const sel = cells.find((c) => c.k === cell);
   const pts: MapPoint[] = list.map((r) => ({ lat: r.lat, lng: r.lng, cls: r.status, title: `${r.code} · ${r.total} trees · ${r.name}` }));
 
-  async function approve(ids: string[]) { await bulkSetStatus(ids, 'approved'); toast('Approved'); await reload(); }
+  const approve = (ids: string[]) => run(() => bulkSetStatus(ids, 'approved'), 'Approved');
 
   return (
     <>
       <div className="filters">
-        <div className="field"><label>Show</label>
-          <select className="sel" value={mapStatus} onChange={(e) => { setMapStatus(e.target.value as any); setCell(null); }}>
+        <div className="seg" role="group" aria-label="Map area">
+          {(['city', 'district'] as Area[]).map((a) => (
+            <button type="button" key={a} className={area === a ? 'on' : ''} aria-pressed={area === a}
+              onClick={() => { setArea(a); setCell(null); }}>{a === 'city' ? 'City' : 'District'}</button>
+          ))}
+        </div>
+        <div className="field"><label htmlFor="dm-s">Show</label>
+          <select id="dm-s" className="sel" value={mapStatus} onChange={(e) => { setMapStatus(e.target.value as any); setCell(null); }}>
             <option value="active">Open demand</option><option value="planted">Already planted</option><option value="all">Everything except rejected</option>
           </select>
         </div>
-        <div className="field"><label>Planting window</label>
-          <select className="sel" value={mapBatch} onChange={(e) => { setMapBatch(e.target.value); setCell(null); }}>
+        <div className="field"><label htmlFor="dm-w">Planting window</label>
+          <select id="dm-w" className="sel" value={mapBatch} onChange={(e) => { setMapBatch(e.target.value); setCell(null); }}>
             <option value="all">All windows</option>{allBatches(reqs).map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
         </div>
-        <div className="field"><label>Hotspot threshold</label>
-          <select className="sel" value={minTrees} onChange={(e) => setMinTrees(+e.target.value)}>
+        <div className="field"><label htmlFor="dm-t">Hotspot threshold</label>
+          <select id="dm-t" className="sel" value={minTrees} onChange={(e) => setMinTrees(+e.target.value)}>
             {[4, 6, 8, 10, 12, 15].map((n) => <option key={n} value={n}>{n}+ trees per cell</option>)}
           </select>
         </div>
@@ -97,11 +105,15 @@ export function DemandMap({ seed }: { seed: NavSeed }) {
         </div>
       </div>
 
+      {outside > 0 && (
+        <p className="err">{outside} request(s) are outside this map. {area === 'city' ? 'Switch to District.' : 'Find them under Requests.'}</p>
+      )}
+
       <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', alignItems: 'start' }}>
         <div>
-          <MapSVG overlay={zoning ? { ...DP2031.core, opacity: zoningOp } : null} cells={cells} minTrees={minTrees} sel={cell} cellAct points={pts} label="Demand grid for Raipur" onCell={(k) => setCell(cell === k ? null : k)} />
+          <MapSVG area={area} overlay={zoning ? { ...DP2031.core, opacity: zoningOp } : null} cells={cells} minTrees={minTrees} sel={cell} cellAct points={pts} label={'Demand grid for Raipur ' + area} onCell={(k) => setCell(cell === k ? null : k)} />
           <div className="legend">
-            <span><i className="sq" />Demand per 1.1 km grid cell (darker is more trees)</span>
+            <span><i className="sq" />Demand per {area === 'city' ? '1.1 km' : '8 km'} grid cell (darker is more trees)</span>
             <span><i style={{ background: 'var(--info)' }} />Received</span>
             <span><i style={{ background: 'var(--leaf)' }} />Approved</span>
             <span><i style={{ background: 'var(--soil)' }} />Pit dug</span>
