@@ -7,7 +7,7 @@ import { LOCS, LOC, SITES, SITE, SPACES, SPACE, nearestLoc, inMap, BLOCKS, GRIDS
 import { cleanPhone } from '@shared/domain';
 import { createRequest, NewRequest } from '@shared/api';
 import { isNetworkError, newId, queueRequest } from '@shared/offline';
-import { MapSVG } from '@shared/components/MapSVG';
+import { RaipurMap } from '@shared/components/RaipurMap';
 import { ZoningSheets } from '@shared/components/ZoningSheets';
 import { DP2031 } from '@shared/reference';
 import { Icon } from '@shared/components/ui';
@@ -199,7 +199,7 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
               </button>
             </div>}
             <div style={{ marginTop: 6 }}>
-              <MapSVG area={form.area} hi={lang === 'hi'} pinMode label={t('pinHint')}
+              <RaipurMap area={form.area} hi={lang === 'hi'} pinMode label={t('pinHint')}
                 overlay={zoning ? { ...DP2031.core, opacity: 0.5 } : null}
                 pin={form.lat != null ? { lat: form.lat, lng: form.lng! } : null}
                 onPin={(lat, lng) => set({ lat, lng, pinned: true, loc: form.loc || (rural ? '' : nearestLoc(lat, lng).id) })} />

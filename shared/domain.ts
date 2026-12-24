@@ -26,6 +26,9 @@ export const isoDay = (t: number) => {
 };
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+// "1 tree", "2 trees"
+export const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
 // ---- trees ----------------------------------------------------------------
 export const lastU = (t: Tree): TreeUpdate =>
   t.updates.length ? t.updates[t.updates.length - 1]
@@ -45,7 +48,7 @@ export interface Cell {
   k: string; c: number; r: number; trees: number; n: number; list: Request[];
   lat: number; lng: number; loc: ReturnType<typeof LOC>;
 }
-export function hotCells(list: Request[], g: Grid = GRIDS.city): Cell[] {
+export function hotCells(list: Request[], g: Grid = GRIDS.raipur): Cell[] {
   const m: Record<string, Cell> = {};
   list.forEach((q) => {
     const p = { c: Math.floor((q.lng - g.lng0) / g.cell), r: Math.floor((q.lat - g.lat0) / g.cell) };
@@ -59,8 +62,8 @@ export function hotCells(list: Request[], g: Grid = GRIDS.city): Cell[] {
     const o = m[k];
     o.lat = g.lat0 + (o.r + 0.5) * g.cell;
     o.lng = g.lng0 + (o.c + 0.5) * g.cell;
-    // a village cell is named after the block its requests chose
-    o.loc = g === GRIDS.city ? nearestLoc(o.lat, o.lng) : LOC(o.list[0].loc);
+    // named after what the citizen chose, so villages show their block
+    o.loc = LOC(o.list[0].loc) || nearestLoc(o.lat, o.lng);
     return o;
   }).sort((a, b) => b.trees - a.trees);
 }

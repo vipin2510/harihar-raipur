@@ -1,86 +1,96 @@
 import React, { useState } from 'react';
 import { useData, useAction } from '@shared/store';
 import type { NavSeed } from '../App';
-import { allBatches, itemsText, fds } from '@shared/domain';
-import { LOC, SITE } from '@shared/reference';
+import { allBatches, itemsText } from '@shared/domain';
+import { SITE, STC } from '@shared/reference';
 import { setRequestStatus, setRequestBatch } from '@shared/api';
-import { I18N } from '@shared/i18n';
+import { useL } from '../lang';
+import { Icon } from '@shared/components/ui';
 import type { ReqStatus } from '@shared/types';
 
 const STATUSES: ReqStatus[] = ['received', 'approved', 'pit_dug', 'planted', 'rejected'];
-const STC: Record<string, string> = { received: 'info', approved: 'leaf', pit_dug: 'soil', planted: 'good', rejected: 'bad' };
 
 export function Requests({ seed }: { seed: NavSeed }) {
   const { reqs, spById } = useData();
-  const { busy, run } = useAction();
-  const [status, setStatus] = useState(seed.reqStatus || 'all');
-  const [batch, setBatch] = useState('all');
-  const [loc, setLoc] = useState('all');
+  const { tx, hi, nm, loc, word, short, batch, city } = useL();
+  const { busy, run } = useAction(hi);
+  const [status, setStatus] = useState(seed.reqStatus || 'received');
+  const [win, setWin] = useState('all');
+  const [area, setArea] = useState('all');
   const [q, setQ] = useState('');
 
   const query = q.trim().toLowerCase();
   const list = reqs.filter((r) =>
     (status === 'all' || r.status === status) &&
-    (batch === 'all' || r.batch === batch) &&
-    (loc === 'all' || r.loc === loc) &&
+    (win === 'all' || r.batch === win) &&
+    (area === 'all' || r.loc === area) &&
     (!query || (r.code + ' ' + r.name + ' ' + r.phone + ' ' + r.addr).toLowerCase().includes(query))
   );
   const wins = allBatches(reqs);
 
   const act = (id: string, s: ReqStatus) => run(() => setRequestStatus(id, s));
-  const changeBatch = (id: string, b: string) => run(() => setRequestBatch(id, b));
+  const reject = (id: string, name: string) => {
+    if (window.confirm(tx(`Reject the request of ${name}?`, `${name} का आवेदन अस्वीकार करें?`))) act(id, 'rejected');
+  };
 
   return (
     <>
-      <div className="filters">
-        <div className="field"><label htmlFor="rq-q">Search</label><input id="rq-q" type="search" className="inp" value={q} placeholder="code, name, phone or address" onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="field"><label htmlFor="rq-s">Status</label>
-          <select id="rq-s" className="sel" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="all">All</option>{STATUSES.map((s) => <option key={s} value={s}>{I18N.en['s_' + s]}</option>)}
-          </select>
-        </div>
-        <div className="field"><label htmlFor="rq-w">Window</label>
-          <select id="rq-w" className="sel" value={batch} onChange={(e) => setBatch(e.target.value)}>
-            <option value="all">All</option>{wins.map((b) => <option key={b} value={b}>{b}</option>)}
-          </select>
-        </div>
-        <div className="field"><label htmlFor="rq-l">Locality</label>
-          <select id="rq-l" className="sel" value={loc} onChange={(e) => setLoc(e.target.value)}>
-            <option value="all">All</option>{reqs.length ? Array.from(new Set(reqs.map((r) => r.loc))).map((id) => <option key={id} value={id}>{LOC(id)?.en || id}</option>) : null}
-          </select>
-        </div>
+      <div className="tabs">
+        {[...STATUSES, 'all'].map((s) => (
+          <button key={s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>
+            {s === 'all' ? tx('All', 'सभी') : s === 'received' ? tx('New', 'नए') : word('s_' + s)} ({s === 'all' ? reqs.length : reqs.filter((r) => r.status === s).length})
+          </button>
+        ))}
       </div>
+      <input type="search" className="inp" value={q} aria-label={tx('Search', 'खोजें')} placeholder={tx('Search name or phone', 'नाम या फ़ोन से खोजें')} onChange={(e) => setQ(e.target.value)} />
+      <details className="more">
+        <summary>{tx('More filters', 'और फ़िल्टर')}</summary>
+        <div className="filters">
+          <div className="field"><label htmlFor="rq-w">{tx('Planting time', 'रोपण समय')}</label>
+            <select id="rq-w" className="sel" value={win} onChange={(e) => setWin(e.target.value)}>
+              <option value="all">{tx('All', 'सभी')}</option>{wins.map((b) => <option key={b} value={b}>{batch(b)}</option>)}
+            </select>
+          </div>
+          <div className="field"><label htmlFor="rq-l">{tx('Area', 'इलाका')}</label>
+            <select id="rq-l" className="sel" value={area} onChange={(e) => setArea(e.target.value)}>
+              <option value="all">{tx('All', 'सभी')}</option>{city.locs.map((l) => <option key={l.id} value={l.id}>{nm(l)}</option>)}
+            </select>
+          </div>
+        </div>
+      </details>
 
-      <div className="tiny" style={{ marginBottom: 6 }}>{list.length} requests{list.length > 120 ? ' · showing the newest 120, filter to see the rest' : ''}</div>
-      <div className="scroll">
-        <table className="tbl">
-          <thead><tr><th>Code</th><th>Applicant</th><th>Place</th><th>Trees</th><th>Window</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody>
-            {!list.length && <tr><td colSpan={7} className="muted">No requests match these filters.</td></tr>}
-            {list.slice(0, 120).map((r) => (
-              <tr key={r.id}>
-                <td><b>{r.code}</b><span className="sub">{fds(r.created_at)}</span></td>
-                <td>{r.name}<span className="sub">{r.phone}</span></td>
-                <td>{LOC(r.loc)?.en}<span className="sub">{SITE(r.site)?.en} · {r.addr}</span></td>
-                <td>{r.total}<span className="sub">{itemsText(r, spById)}</span></td>
-                <td>{r.status === 'planted' ? r.batch : (
-                  <select className="sel" value={r.batch} aria-label="Planting window" disabled={busy} onChange={(e) => changeBatch(r.id, e.target.value)}>
-                    {wins.map((b) => <option key={b} value={b}>{b}</option>)}
-                  </select>
-                )}</td>
-                <td><span className={'chip ' + STC[r.status]}>{I18N.en['s_' + r.status]}</span></td>
-                <td><div className="btns">
-                  {r.status === 'received' && <>
-                    <button className="btn sm" disabled={busy} onClick={() => act(r.id, 'approved')}>Approve</button>
-                    <button className="btn sm ghost" disabled={busy} onClick={() => act(r.id, 'rejected')}>Reject</button>
-                  </>}
-                  {r.status === 'approved' && <button className="btn sm ghost" disabled={busy} onClick={() => act(r.id, 'rejected')}>Reject</button>}
-                  {r.status === 'rejected' && <button className="btn sm ghost" disabled={busy} onClick={() => act(r.id, 'received')}>Reopen</button>}
-                </div></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {!list.length && <p className="muted">{tx('Nothing here.', 'यहाँ कुछ नहीं है।')}</p>}
+      {list.length > 120 && <p className="tiny">{tx('Showing the newest 120. Search to find others.', 'नए 120 दिख रहे हैं। बाकी खोजें।')}</p>}
+      <div className="cardgrid">
+        {list.slice(0, 120).map((r) => (
+          <div className="card" key={r.id}>
+            <div className="row">
+              <div><h3>{r.name}</h3><div className="tiny">{r.code} · {short(r.created_at)}</div></div>
+              <span className={'chip ' + STC[r.status]}>{word('s_' + r.status)}</span>
+            </div>
+            <p className="big">{itemsText(r, spById, hi)}</p>
+            <p className="muted">{[loc(r.loc), nm(SITE(r.site))].filter(Boolean).join(' · ')}<br />{r.addr}</p>
+            <div className="contact">
+              <a className="btn ghost" href={'tel:' + r.phone}><Icon name="phone" />{tx('Call', 'कॉल')}</a>
+              <a className="btn ghost" href={`https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`} target="_blank" rel="noreferrer"><Icon name="pin" />{tx('Map', 'नक्शा')}</a>
+            </div>
+            {r.status === 'planted' ? <p className="tiny">{batch(r.batch)}</p> : (
+              <label className="inline">{tx('Plant in', 'कब लगाएँ')}
+                <select className="sel" value={r.batch} disabled={busy} onChange={(e) => run(() => setRequestBatch(r.id, e.target.value))}>
+                  {wins.map((b) => <option key={b} value={b}>{batch(b)}</option>)}
+                </select>
+              </label>
+            )}
+            {r.status === 'received' && (
+              <div className="nav2">
+                <button className="btn" disabled={busy} onClick={() => act(r.id, 'approved')}>✓ {tx('Approve', 'स्वीकार')}</button>
+                <button className="btn ghost" disabled={busy} onClick={() => reject(r.id, r.name)}>✕ {tx('Reject', 'अस्वीकार')}</button>
+              </div>
+            )}
+            {r.status === 'approved' && <div className="nav2"><button className="btn ghost" disabled={busy} onClick={() => reject(r.id, r.name)}>✕ {tx('Reject', 'अस्वीकार')}</button></div>}
+            {r.status === 'rejected' && <div className="nav2"><button className="btn ghost" disabled={busy} onClick={() => act(r.id, 'received')}>{tx('Reopen', 'दोबारा खोलें')}</button></div>}
+          </div>
+        ))}
       </div>
     </>
   );

@@ -2,13 +2,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { staffAdmin } from '@shared/api';
 import { useToast } from '@shared/store';
 import type { Staff } from '@shared/auth';
+import { useL } from '../lang';
+import { Icon } from '@shared/components/ui';
 
 const MIN = 10; // the server enforces this too
 
 export function Accounts() {
   const toast = useToast();
+  const { tx } = useL();
   const [list, setList] = useState<Staff[] | null>(null);
   const [err, setErr] = useState('');
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ loginId: '', fullName: '', password: '' });
   const [reset, setReset] = useState<{ userId: string; password: string } | null>(null);
@@ -31,63 +35,65 @@ export function Accounts() {
   return (
     <>
       {err && <p className="err" role="alert">{err}</p>}
-      <form className="panel" onSubmit={async (e) => {
-        e.preventDefault();
-        if (await run({ action: 'create', ...form }, 'Account created')) setForm({ loginId: '', fullName: '', password: '' });
-      }}>
-        <h2>New department account</h2>
-        <div className="par">
-          <div className="field"><label htmlFor="ac-id">User ID</label>
-            <input id="ac-id" className="inp" required pattern="[A-Za-z0-9._\-]{3,32}" autoComplete="off" autoCapitalize="none" value={form.loginId} onChange={set('loginId')} /></div>
-          <div className="field"><label htmlFor="ac-name">Name</label>
-            <input id="ac-name" className="inp" required maxLength={80} autoComplete="off" value={form.fullName} onChange={set('fullName')} /></div>
-          <div className="field"><label htmlFor="ac-pass">Password (min {MIN})</label>
-            <input id="ac-pass" className="inp" type="password" required minLength={MIN} autoComplete="new-password" value={form.password} onChange={set('password')} /></div>
-        </div>
-        <button className="btn" disabled={busy} style={{ marginTop: 12 }}>Create account</button>
-      </form>
+      {!adding ? (
+        <button className="btn block" style={{ marginBottom: 14 }} onClick={() => setAdding(true)}>+ {tx('New staff account', 'नया स्टाफ खाता')}</button>
+      ) : (
+        <form className="panel" style={{ marginBottom: 14 }} onSubmit={async (e) => {
+          e.preventDefault();
+          if (await run({ action: 'create', ...form }, tx('Account created', 'खाता बन गया'))) { setForm({ loginId: '', fullName: '', password: '' }); setAdding(false); }
+        }}>
+          <h2>{tx('New staff account', 'नया स्टाफ खाता')}</h2>
+          <div className="par">
+            <div className="field"><label htmlFor="ac-name">{tx('Name', 'नाम')}</label>
+              <input id="ac-name" className="inp" required maxLength={80} autoComplete="off" value={form.fullName} onChange={set('fullName')} /></div>
+            <div className="field"><label htmlFor="ac-id">{tx('User ID (English)', 'यूज़र ID (अंग्रेज़ी में)')}</label>
+              <input id="ac-id" className="inp" required pattern="[A-Za-z0-9._\-]{3,32}" autoComplete="off" autoCapitalize="none" value={form.loginId} onChange={set('loginId')} /></div>
+            <div className="field"><label htmlFor="ac-pass">{tx(`Password (${MIN} letters or more)`, `पासवर्ड (${MIN} या ज़्यादा अक्षर)`)}</label>
+              <input id="ac-pass" className="inp" type="password" required minLength={MIN} autoComplete="new-password" value={form.password} onChange={set('password')} /></div>
+          </div>
+          <div className="nav2">
+            <button className="btn" disabled={busy}>✓ {tx('Create', 'बनाएँ')}</button>
+            <button type="button" className="btn ghost" onClick={() => setAdding(false)}>{tx('Cancel', 'रद्द करें')}</button>
+          </div>
+        </form>
+      )}
 
-      <div className="panel sec scroll">
-        <h2>Accounts</h2>
-        {!list ? <p className="muted">{err ? 'Could not load accounts.' : 'Loading…'}</p> : (
-          <table className="tbl">
-            <thead><tr><th>User ID</th><th>Name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-              {list.map((a) => (
-                <tr key={a.user_id}>
-                  <td>{a.login_id}</td>
-                  <td>{a.full_name}</td>
-                  <td>{a.role === 'super_admin' ? 'Super Admin' : 'Officer'}</td>
-                  <td><span className={'chip ' + (a.active ? 'good' : 'bad')}>{a.active ? 'Active' : 'Deactivated'}</span></td>
-                  <td>
-                    {a.role === 'super_admin' ? <span className="tiny">Managed in Supabase</span>
-                      : reset?.userId === a.user_id ? (
-                        <form className="btns" onSubmit={async (e) => {
-                          e.preventDefault();
-                          if (await run({ action: 'resetPassword', ...reset }, 'Password reset')) setReset(null);
-                        }}>
-                          <input className="inp" style={{ width: 170 }} type="password" required minLength={MIN} autoFocus autoComplete="new-password"
-                            aria-label={'New password for ' + a.login_id} placeholder="New password" value={reset.password}
-                            onChange={(e) => setReset({ userId: a.user_id, password: e.target.value })} />
-                          <button className="btn sm" disabled={busy}>Save</button>
-                          <button type="button" className="btn sm ghost" onClick={() => setReset(null)}>Cancel</button>
-                        </form>
-                      ) : (
-                        <div className="btns">
-                          <button className="btn sm ghost" disabled={busy} onClick={() => setReset({ userId: a.user_id, password: '' })}>Reset password</button>
-                          <button className={'btn sm ' + (a.active ? 'warn' : '')} disabled={busy} onClick={() => {
-                            if (a.active && !confirm(`Deactivate ${a.login_id}? They lose access at once.`)) return;
-                            run({ action: 'setActive', userId: a.user_id, active: !a.active }, a.active ? 'Account deactivated' : 'Account reactivated');
-                          }}>{a.active ? 'Deactivate' : 'Reactivate'}</button>
-                        </div>
-                      )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      {!list ? <p className="muted">{err ? tx('Could not load accounts.', 'खाते लोड नहीं हुए।') : tx('Loading…', 'लोड हो रहा है…')}</p> : (
+        <div className="cardgrid">
+          {list.map((a) => (
+            <div className={'card' + (a.active ? '' : ' off')} key={a.user_id}>
+              <div className="head">
+                <i className="badge good"><Icon name="user" /></i>
+                <div><h3>{a.full_name || a.login_id}</h3><div className="tiny">{a.login_id} · {a.role === 'super_admin' ? 'Super Admin' : tx('Officer', 'अधिकारी')}</div></div>
+                <span className={'chip ' + (a.active ? 'good' : 'bad')}>{a.active ? tx('Active', 'चालू') : tx('Stopped', 'बंद')}</span>
+              </div>
+              {a.role === 'super_admin' ? <p className="tiny">{tx('Change this one in Supabase.', 'यह खाता Supabase से बदलें।')}</p>
+                : reset?.userId === a.user_id ? (
+                  <form onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (await run({ action: 'resetPassword', ...reset }, tx('Password changed', 'पासवर्ड बदल गया'))) setReset(null);
+                  }}>
+                    <input className="inp" style={{ marginTop: 10 }} type="password" required minLength={MIN} autoFocus autoComplete="new-password"
+                      aria-label={tx('New password for ', 'नया पासवर्ड: ') + a.login_id} placeholder={tx('New password', 'नया पासवर्ड')} value={reset.password}
+                      onChange={(e) => setReset({ userId: a.user_id, password: e.target.value })} />
+                    <div className="nav2">
+                      <button className="btn" disabled={busy}>✓ {tx('Save', 'सहेजें')}</button>
+                      <button type="button" className="btn ghost" onClick={() => setReset(null)}>{tx('Cancel', 'रद्द करें')}</button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="nav2">
+                    <button className="btn ghost" disabled={busy} onClick={() => setReset({ userId: a.user_id, password: '' })}><Icon name="key" />{tx('Password', 'पासवर्ड')}</button>
+                    <button className={'btn ' + (a.active ? 'warn' : '')} disabled={busy} onClick={() => {
+                      if (a.active && !confirm(tx(`Stop ${a.login_id}? They cannot sign in after this.`, `${a.login_id} को बंद करें? फिर वे लॉगिन नहीं कर पाएँगे।`))) return;
+                      run({ action: 'setActive', userId: a.user_id, active: !a.active }, a.active ? tx('Account stopped', 'खाता बंद हुआ') : tx('Account started', 'खाता चालू हुआ'));
+                    }}><Icon name={a.active ? 'close' : 'check'} />{a.active ? tx('Stop', 'बंद करें') : tx('Start', 'चालू करें')}</button>
+                  </div>
+                )}
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

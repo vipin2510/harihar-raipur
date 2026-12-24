@@ -9,7 +9,7 @@ import { Icon } from '@shared/components/ui';
 
 export function Home({ onTab }: { onTab: (t: Tab) => void }) {
   const { t, lang, nm } = useLang();
-  const { reqs, trees, spById, stats } = useData();
+  const { reqs, trees, species, spById, stats } = useData();
   const did = deviceId();
   // The window an application made today actually joins (same rule as Apply).
   const w = batchFor(Date.now());
@@ -18,8 +18,12 @@ export function Home({ onTab }: { onTab: (t: Tab) => void }) {
 
   return (
     <>
-      <h1 className="ph1">{t('hello')}</h1>
-      <p className="muted" style={{ margin: 0 }}>{t('tag')}</p>
+      <div className="quick">
+        {([['apply', 'plus', 'nav_apply'], ['trees', 'tree', 'nav_trees'], ['help', 'help', 'nav_help']] as const).map(([k, icon, label]) => (
+          <button key={k} onClick={() => onTab(k)}><i><Icon name={icon} /></i>{t(label)}</button>
+        ))}
+        <button onClick={() => onTab('trees')}><i><Icon name="cam" /></i>{t('photoQ')}</button>
+      </div>
 
       <div className="win">
         <small>{t('win')}</small>
@@ -28,6 +32,22 @@ export function Home({ onTab }: { onTab: (t: Tab) => void }) {
         <br />
         <button className="btn" onClick={() => onTab('apply')}>{t('applyCta')}</button>
       </div>
+
+      {species.length > 0 && (
+        <>
+          <h2 style={{ fontSize: 19 }}>{t('choices')}</h2>
+          <div className="slider">
+            {species.map((s) => (
+              <button key={s.id} onClick={() => onTab('apply')}>
+                <i><Icon name="tree" /></i>
+                <b>{nm(s)}</b>
+                <span>{lang === 'hi' ? s.use_hi : s.use_en}</span>
+                <em>{t('seeAll')} →</em>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {late && (() => {
         const sp = spById(late.species);
@@ -48,7 +68,7 @@ export function Home({ onTab }: { onTab: (t: Tab) => void }) {
         <div><b>{mine.length}</b><span>{t('s_mine')}</span></div>
       </div>
 
-      <h2 style={{ fontSize: 19 }}>{t('how')}</h2>
+      <h2 id="how" style={{ fontSize: 19 }}>{t('how')}</h2>
       <ol className="how">
         {[1, 2, 3, 4].map((i) => (
           <li key={i}><b>{i}</b><span>{t('how' + i)}</span></li>

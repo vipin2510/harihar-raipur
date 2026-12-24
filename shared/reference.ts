@@ -10,11 +10,13 @@ export const DAY = 864e5;
 // Demand grids. PX is the drawn size of one cell.
 export const PX = 56;
 export interface Grid { lat0: number; lng0: number; cell: number; cols: number; rows: number; }
-export type Area = 'city' | 'district';
+export type Area = 'city' | 'district' | 'raipur';
 export const GRIDS: Record<Area, Grid> = {
   city: { lat0: 21.195, lng0: 81.585, cell: 0.01, cols: 12, rows: 10 },
   // Approximate extent of Raipur district (about 8 km per cell).
   district: { lat0: 20.80, lng0: 81.45, cell: 0.075, cols: 10, rows: 11 },
+  // The whole district in small cells, used to group demand in the console.
+  raipur: { lat0: 20.80, lng0: 81.45, cell: 0.01, cols: 75, rows: 83 },
 };
 
 export const LOCS: Locality[] = [
@@ -167,3 +169,9 @@ export function hiBatch(b: string): string {
   const p = b.split(' ');
   return (p[0] === 'Jan' ? 'जनवरी ' : 'जुलाई ') + p[1];
 }
+
+// Cities the console can be switched between. The project covers Raipur only;
+// another city would need its own localities and map grid added here.
+export const CITIES = [
+  { id: 'raipur', en: 'Raipur', hi: 'रायपुर', locs: ALL_LOCS },
+];

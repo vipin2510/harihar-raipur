@@ -6,7 +6,7 @@ import { deviceId, savedPhone } from '@shared/device';
 import { HELP_TYPES, HELP_SLA, LOC } from '@shared/reference';
 import { fd, cleanPhone } from '@shared/domain';
 import { createHelp } from '@shared/api';
-import { readPhoto } from '@shared/photo';
+import { PhotoPicker } from '@shared/components/PhotoPicker';
 import { Icon } from '@shared/components/ui';
 import type { HelpRequest } from '@shared/types';
 
@@ -117,15 +117,8 @@ export function Help({ initialTree, onTab }: { initialTree?: string; onTab: (t: 
                 <textarea className="txa" id="h-note" value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
               <div className="field">
-                <label htmlFor="h-photo">{t('addPhoto')}</label>
-                <input id="h-photo" type="file" accept="image/*" className="inp"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0]; if (!f) return;
-                    const u = await readPhoto(f);
-                    if (!u) toast(lang === 'hi' ? 'फोटो पढ़ी नहीं जा सकी। दूसरी फोटो चुनें।' : 'Could not read that photo. Try another one.');
-                    setPhoto(u);
-                  }} />
-                <div style={{ marginTop: 6 }}>{photo && <img className="ph" src={photo} alt="" />}</div>
+                <span className="lab">{t('addPhoto')}</span>
+                <PhotoPicker value={photo} hi={lang === 'hi'} onChange={setPhoto} />
               </div>
               <div className="field">
                 <label htmlFor="h-phone">{t('contactPh')}</label>

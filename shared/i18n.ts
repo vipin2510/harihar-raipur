@@ -3,6 +3,7 @@ import type { Lang } from './types';
 
 export const I18N: Record<Lang, Record<string, string>> = {
   en: {
+    menu: 'Menu', sendPhoto: 'Send tree photo', photoQ: 'Tree photo', photoLater: 'You can send a photo of your tree here once it is planted.', deptLogin: 'Department login', choices: 'Trees you can plant', seeAll: 'Apply', otherLang: 'हिन्दी में देखें',
     appName: 'Hariyar Raipur', hello: 'Namaste', tag: 'Plant a tree near your home. The Forest Department plans it, plants it and helps you grow it.',
     nav_home: 'Home', nav_apply: 'Apply', nav_trees: 'My trees', nav_help: 'Help',
     win: 'Next planting window', applyBy: 'Apply by', daysLeft: 'days left', allYear: 'Applications open all year', applyCta: 'Apply for a tree',
@@ -35,6 +36,7 @@ export const I18N: Record<Lang, Record<string, string>> = {
     hs_open: 'Waiting', hs_assigned: 'Team assigned', hs_resolved: 'Done',
   },
   hi: {
+    menu: 'मेनू', sendPhoto: 'पेड़ की फोटो भेजें', photoQ: 'पेड़ की फोटो', photoLater: 'पेड़ लगने के बाद आप यहीं से उसकी फोटो भेज सकेंगे।', deptLogin: 'विभाग लॉगिन', choices: 'आप ये पेड़ लगवा सकते हैं', seeAll: 'आवेदन करें', otherLang: 'View in English',
     appName: 'हरियर रायपुर', hello: 'नमस्ते', tag: 'अपने घर के पास पेड़ लगवाएँ। वन विभाग योजना बनाकर पौधारोपण करेगा और पेड़ बढ़ने में मदद करेगा।',
     nav_home: 'होम', nav_apply: 'आवेदन', nav_trees: 'मेरे पेड़', nav_help: 'मदद',
     win: 'अगला पौधारोपण समय', applyBy: 'आवेदन की अंतिम तिथि', daysLeft: 'दिन शेष', allYear: 'आवेदन पूरे वर्ष', applyCta: 'पेड़ के लिए आवेदन करें',
@@ -71,6 +73,9 @@ export const I18N: Record<Lang, Record<string, string>> = {
 export function makeT(lang: Lang) {
   return (k: string, n?: number | string): string => {
     const s = (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
-    return n != null ? s.replace('{n}', String(n)) : s;
+    if (n == null) return s;
+    // "1 day", not "1 days"
+    const text = lang === 'en' && Number(n) === 1 ? s.replace(/\{n\} (day|tree)s/, '{n} $1').replace('application(s)', 'application') : s.replace('application(s)', 'applications');
+    return text.replace('{n}', String(n));
   };
 }

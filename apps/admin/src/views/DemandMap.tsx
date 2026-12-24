@@ -1,143 +1,100 @@
 import React, { useState } from 'react';
 import { useData, useAction } from '@shared/store';
 import type { NavSeed } from '../App';
-import { activeReqs, hotCells, allBatches, Cell } from '@shared/domain';
+import { activeReqs, hotCells, allBatches, count, Cell } from '@shared/domain';
 import { bulkSetStatus } from '@shared/api';
-import { MapSVG, MapPoint } from '@shared/components/MapSVG';
+import { RaipurMap, MapPoint } from '@shared/components/RaipurMap';
 import { ZoningSheets } from '@shared/components/ZoningSheets';
+import { Icon } from '@shared/components/ui';
+import { DP2031, inMap, GRIDS, STC } from '@shared/reference';
+import { Boxes, Fold } from '../ui';
+import { useL } from '../lang';
 import type { Request } from '@shared/types';
-import { I18N } from '@shared/i18n';
-import { LOC, DP2031, inMap, GRIDS, Area } from '@shared/reference';
-
-const STC: Record<string, string> = { received: 'info', approved: 'leaf', pit_dug: 'soil', planted: 'good', rejected: 'bad' };
 
 function CellDetail({ c, onApprove }: { c: Cell; onApprove: (ids: string[]) => void }) {
   const { spById } = useData();
+  const { tx, nm, loc, word } = useL();
+  const recv = c.list.filter((r) => r.status === 'received');
   const mix: Record<string, number> = {};
   c.list.forEach((r) => r.items.forEach((i) => { mix[i.species] = (mix[i.species] || 0) + i.qty; }));
-  const keys = Object.keys(mix).sort((a, b) => mix[b] - mix[a]);
-  const mx = mix[keys[0]] || 1;
-  const recv = c.list.filter((r) => r.status === 'received');
   return (
-    <div style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
-      <h3 style={{ fontSize: 16 }}>Near {c.loc?.en}</h3>
-      <div className="tiny">{c.n} requests · {c.trees} trees · cell {c.lat.toFixed(3)}°N, {c.lng.toFixed(3)}°E</div>
-      <div className="mix">
-        {keys.map((k) => (
-          <div key={k}><span>{spById(k)?.en.split(' ')[0] || k}</span><i style={{ width: Math.round(mix[k] / mx * 100) + '%' }} /><b>{mix[k]}</b></div>
-        ))}
-      </div>
-      <div className="btns" style={{ marginBottom: 10 }}>
-        <button className="btn sm" disabled={!recv.length} onClick={() => onApprove(recv.map((r) => r.id))}>Approve {recv.length} received here</button>
-      </div>
+    <div className="panel" style={{ marginTop: 12 }}>
+      <h2 className="hc-title"><Icon name="pin" />{c.loc ? loc(c.loc.id) : ''}</h2>
+      <div className="opts">{Object.keys(mix).map((k) => <span className="chip leaf" key={k}>{nm(spById(k)) || k} × {mix[k]}</span>)}</div>
       <ul className="list">
         {c.list.slice(0, 12).map((r) => (
-          <li key={r.id}><span><b>{r.code}</b> {r.name}<span className="tiny"> · {r.total} trees</span></span><span className={'chip ' + STC[r.status]}>{I18N.en['s_' + r.status]}</span></li>
+          <li key={r.id}><span><b>{r.name}</b><span className="tiny"> · {tx(count(r.total, 'tree'), `${r.total} पेड़`)}</span></span><span className={'chip ' + STC[r.status]}>{word('s_' + r.status)}</span></li>
         ))}
       </ul>
-      {c.list.length > 12 && <div className="tiny">and {c.list.length - 12} more</div>}
+      {c.list.length > 12 && <div className="tiny">+ {c.list.length - 12}</div>}
+      {recv.length > 0 && <button className="btn block" onClick={() => onApprove(recv.map((r) => r.id))}>✓ {tx(`Approve ${count(recv.length, 'new request')}`, `${recv.length} नए आवेदन स्वीकार करें`)}</button>}
     </div>
   );
 }
 
 export function DemandMap({ seed }: { seed: NavSeed }) {
   const { reqs } = useData();
-  const { run } = useAction();
-  const [mapStatus, setMapStatus] = useState<'active' | 'planted' | 'all'>('active');
+  const { tx, hi, loc, batch } = useL();
+  const { run } = useAction(hi);
+  const [show, setShow] = useState('active');
   const [mapBatch, setMapBatch] = useState('all');
-  const [minTrees, setMinTrees] = useState(8);
   const [cell, setCell] = useState<string | null>(seed.mapCell || null);
   const [zoning, setZoning] = useState(false);
-  const [zoningOp, setZoningOp] = useState(0.55);
   const [sheets, setSheets] = useState(false);
 
-  const [area, setArea] = useState<Area>('city');
-  let list: Request[] = reqs;
-  if (mapStatus === 'active') list = activeReqs(reqs);
-  else if (mapStatus === 'planted') list = reqs.filter((r) => r.status === 'planted');
-  else list = reqs.filter((r) => r.status !== 'rejected');
-  if (mapBatch !== 'all') list = list.filter((r) => r.batch === mapBatch);
-
-  const cells = hotCells(list, GRIDS[area]);
-  const outside = list.filter((r) => !inMap(r.lat, r.lng, GRIDS[area])).length;
-  const hot = cells.filter((c) => c.trees >= minTrees);
+  const inBatch = mapBatch === 'all' ? reqs : reqs.filter((r) => r.batch === mapBatch);
+  const sets: Record<string, Request[]> = {
+    active: activeReqs(inBatch),
+    planted: inBatch.filter((r) => r.status === 'planted'),
+    all: inBatch.filter((r) => r.status !== 'rejected'),
+  };
+  const list = sets[show];
+  const trees = (l: Request[]) => l.reduce((a, r) => a + r.total, 0);
+  const cells = hotCells(list);
+  const outside = list.filter((r) => !inMap(r.lat, r.lng, GRIDS.raipur)).length;
   const sel = cells.find((c) => c.k === cell);
-  const pts: MapPoint[] = list.map((r) => ({ lat: r.lat, lng: r.lng, cls: r.status, title: `${r.code} · ${r.total} trees · ${r.name}` }));
-
-  const approve = (ids: string[]) => run(() => bulkSetStatus(ids, 'approved'), 'Approved');
+  const pts: MapPoint[] = list.map((r) => ({ lat: r.lat, lng: r.lng, cls: r.status, title: `${r.code} · ${r.name}` }));
+  const approve = (ids: string[]) => run(() => bulkSetStatus(ids, 'approved'), tx('Approved', 'स्वीकार हुआ'));
 
   return (
     <>
-      <div className="filters">
-        <div className="seg" role="group" aria-label="Map area">
-          {(['city', 'district'] as Area[]).map((a) => (
-            <button type="button" key={a} className={area === a ? 'on' : ''} aria-pressed={area === a}
-              onClick={() => { setArea(a); setCell(null); }}>{a === 'city' ? 'City' : 'District'}</button>
-          ))}
-        </div>
-        <div className="field"><label htmlFor="dm-s">Show</label>
-          <select id="dm-s" className="sel" value={mapStatus} onChange={(e) => { setMapStatus(e.target.value as any); setCell(null); }}>
-            <option value="active">Open demand</option><option value="planted">Already planted</option><option value="all">Everything except rejected</option>
-          </select>
-        </div>
-        <div className="field"><label htmlFor="dm-w">Planting window</label>
-          <select id="dm-w" className="sel" value={mapBatch} onChange={(e) => { setMapBatch(e.target.value); setCell(null); }}>
-            <option value="all">All windows</option>{allBatches(reqs).map((b) => <option key={b} value={b}>{b}</option>)}
-          </select>
-        </div>
-        <div className="field"><label htmlFor="dm-t">Hotspot threshold</label>
-          <select id="dm-t" className="sel" value={minTrees} onChange={(e) => setMinTrees(+e.target.value)}>
-            {[4, 6, 8, 10, 12, 15].map((n) => <option key={n} value={n}>{n}+ trees per cell</option>)}
-          </select>
-        </div>
-        <div className="field"><label>DP-2031 zoning</label>
-          <div className="zonerow">
-            <label className="zswitch">
-              <input type="checkbox" checked={zoning} onChange={(e) => setZoning(e.target.checked)} />
-              <span>Show land use</span>
-            </label>
-            {zoning && (
-              <input type="range" min={0.2} max={1} step={0.05} value={zoningOp}
-                onChange={(e) => setZoningOp(+e.target.value)} aria-label="Zoning opacity" />
-            )}
-            <button type="button" className="btn sm ghost" onClick={() => setSheets(true)}>Sheets ↗</button>
-          </div>
-        </div>
-      </div>
-
-      {outside > 0 && (
-        <p className="err">{outside} request(s) are outside this map. {area === 'city' ? 'Switch to District.' : 'Find them under Requests.'}</p>
-      )}
+      <Boxes value={show} onPick={(k) => { setShow(k); setCell(null); }} items={[
+        ['active', 'list', tx('Waiting', 'इंतज़ार में'), trees(sets.active)],
+        ['planted', 'tree', tx('Planted', 'लग चुके'), trees(sets.planted)],
+        ['all', 'pin', tx('All', 'सब'), trees(sets.all)],
+      ]} />
+      {outside > 0 && <p className="err">{tx(`${count(outside, 'request')} outside Raipur. See Requests.`, `${outside} आवेदन रायपुर से बाहर। आवेदन देखें।`)}</p>}
 
       <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', alignItems: 'start' }}>
         <div>
-          <MapSVG area={area} overlay={zoning ? { ...DP2031.core, opacity: zoningOp } : null} cells={cells} minTrees={minTrees} sel={cell} cellAct points={pts} label={'Demand grid for Raipur ' + area} onCell={(k) => setCell(cell === k ? null : k)} />
-          <div className="legend">
-            <span><i className="sq" />Demand per {area === 'city' ? '1.1 km' : '8 km'} grid cell (darker is more trees)</span>
-            <span><i style={{ background: 'var(--info)' }} />Received</span>
-            <span><i style={{ background: 'var(--leaf)' }} />Approved</span>
-            <span><i style={{ background: 'var(--soil)' }} />Pit dug</span>
-            <span><i style={{ background: 'var(--good)' }} />Planted</span>
-            {zoning && <span><i className="sq" style={{ background: 'linear-gradient(90deg,#9b59b6,#e98a2b,#f4d03f)' }} />DP-2031 land use (under grid)</span>}
-          </div>
+          <RaipurMap hi={hi} overlay={zoning ? { ...DP2031.core, opacity: 0.55 } : null} cells={cells} sel={cell} points={pts}
+            label={tx('Demand map of Raipur', 'रायपुर का मांग नक्शा')} onCell={(k) => setCell(cell === k ? null : k)} />
+          <p className="tiny">{tx('Number in a circle = trees wanted there.', 'गोले की संख्या = वहाँ कितने पेड़ चाहिए।')}</p>
+          {sel && <CellDetail c={sel} onApprove={approve} />}
         </div>
         <div>
           <div className="panel">
-            <h2>Hotspots ({hot.length})</h2>
-            {hot.length ? (
-              <div className="hs">
-                {hot.slice(0, 8).map((c, i) => (
-                  <button key={c.k} className={c.k === cell ? 'on' : ''} onClick={() => setCell(c.k)}>
-                    <span className="rk">{i + 1}</span><span>Near {c.loc?.en}<span className="tiny"> · {c.n} requests</span></span><b>{c.trees}</b>
-                  </button>
-                ))}
-              </div>
-            ) : <p className="muted">No cell reaches {minTrees} trees with these filters. Lower the threshold.</p>}
-            {sel ? <CellDetail c={sel} onApprove={approve} /> : <p className="tiny">Select a cell on the map or a hotspot above to see its requests.</p>}
+            <h2 className="hc-title"><Icon name="pin" />{tx('Most wanted in', 'सबसे ज़्यादा मांग')}</h2>
+            {cells.length ? cells.slice(0, 8).map((c) => (
+              <button key={c.k} className={'place' + (c.k === cell ? ' on' : '')} onClick={() => setCell(c.k)}>
+                <span>{c.loc ? loc(c.loc.id) : ''}</span>
+                <span className="bar"><u style={{ width: Math.round(c.trees / cells[0].trees * 100) + '%' }} /></span>
+                <b>{c.trees}</b>
+              </button>
+            )) : <p className="muted">{tx('Nothing to show.', 'दिखाने को कुछ नहीं।')}</p>}
           </div>
+          <Fold icon="edit" title={tx('More options', 'और विकल्प')}>
+            <div className="field"><label htmlFor="dm-w">{tx('Planting time', 'रोपण समय')}</label>
+              <select id="dm-w" className="sel" value={mapBatch} onChange={(e) => { setMapBatch(e.target.value); setCell(null); }}>
+                <option value="all">{tx('All', 'सभी')}</option>{allBatches(reqs).map((b) => <option key={b} value={b}>{batch(b)}</option>)}
+              </select>
+            </div>
+            <label className="zswitch"><input type="checkbox" checked={zoning} onChange={(e) => setZoning(e.target.checked)} /><span>{tx('Show land use (DP-2031)', 'भू-उपयोग दिखाएँ (DP-2031)')}</span></label>
+            <button type="button" className="btn block ghost" style={{ marginTop: 10 }} onClick={() => setSheets(true)}>{tx('Land use sheets', 'भू-उपयोग नक्शे')} ↗</button>
+          </Fold>
         </div>
       </div>
-      {sheets && <ZoningSheets onClose={() => setSheets(false)} />}
+      {sheets && <ZoningSheets hi={hi} onClose={() => setSheets(false)} />}
     </>
   );
 }

@@ -1,76 +1,69 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useData } from '@shared/store';
 import type { DTab, NavSeed } from '../App';
-import { activeReqs, hotCells, treeState, daysAgo, fd } from '@shared/domain';
-import { nextWindow, batchDate, longBatch } from '@shared/reference';
-import { I18N } from '@shared/i18n';
-
-const STATUSES = ['received', 'approved', 'pit_dug', 'planted', 'rejected'];
+import { activeReqs, hotCells, treeState } from '@shared/domain';
+import { nextWindow } from '@shared/reference';
+import { Icon } from '@shared/components/ui';
+import { useL } from '../lang';
 
 export function Overview({ go }: { go: (t: DTab, s?: NavSeed) => void }) {
   const { reqs, trees, helps } = useData();
-  const [minTrees] = useState(8);
+  const { tx, batch, loc } = useL();
 
-  const act = activeReqs(reqs);
   const recv = reqs.filter((r) => r.status === 'received').length;
-  const demand = act.reduce((a, r) => a + r.total, 0);
-  const hot = hotCells(act).filter((c) => c.trees >= minTrees);
-  const alive = trees.filter((t) => treeState(t) !== 'dead').length;
-  const surv = trees.length ? Math.round(alive / trees.length * 100) + '%' : '—';
   const openH = helps.filter((h) => h.status !== 'resolved').length;
+  const state = trees.map(treeState);
+  const silent = state.filter((s) => s === 'silent').length;
+  const weak = state.filter((s) => s === 'stressed' || s === 'dying').length;
+  const dead = state.filter((s) => s === 'dead').length;
   const w = nextWindow(Date.now());
-  const wr = reqs.filter((r) => r.batch === w);
-  const cnt = (s: string) => wr.filter((r) => r.status === s).length;
-  const silent = trees.filter((t) => treeState(t) === 'silent').length;
-  const dead = trees.filter((t) => treeState(t) === 'dead').length;
-  const stress = trees.filter((t) => { const s = treeState(t); return s === 'stressed' || s === 'dying'; }).length;
-  const oldest = helps.filter((h) => h.status === 'open').sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))[0];
-  const top = hot.slice(0, 5);
+  const toPlant = reqs.filter((r) => r.batch === w && (r.status === 'approved' || r.status === 'pit_dug')).reduce((a, r) => a + r.total, 0);
+  const top = hotCells(activeReqs(reqs)).slice(0, 3);
+
+  // the day's work: [icon, count, label, open]
+  const tasks: [string, number, string, () => void][] = [
+    ['list', recv, tx('New requests', 'नए आवेदन'), () => go('req', { reqStatus: 'received' })],
+    ['help', openH, tx('Complaints', 'शिकायतें'), () => go('help')],
+    ['tree', weak, tx('Weak trees', 'कमज़ोर पेड़'), () => go('mon', { monCond: 'stressed' })],
+    ['cam', silent, tx('No update', 'खबर नहीं'), () => go('mon', { monCond: 'silent' })],
+  ];
 
   return (
     <>
-      <div className="kpis">
-        <div className="kpi"><span>Requests to review</span><b>{recv}</b><small>received, not yet approved</small></div>
-        <div className="kpi"><span>Trees in demand</span><b>{demand}</b><small>{act.length} open requests</small></div>
-        <div className="kpi"><span>Hotspots</span><b>{hot.length}</b><small>cells with {minTrees}+ trees</small></div>
-        <div className="kpi"><span>Survival</span><b>{surv}</b><small>{alive} of {trees.length} planted trees</small></div>
-        <div className="kpi"><span>Open help requests</span><b>{openH}</b><small>{oldest ? 'oldest ' + daysAgo(oldest.created_at) + ' days' : 'none waiting'}</small></div>
+      <div className="tasks">
+        {tasks.map(([icon, n, label, open]) => (
+          <button key={icon} className={n ? 'todo' : ''} onClick={open}>
+            <Icon name={icon} /><span>{label}</span><b>{n}</b>
+          </button>
+        ))}
       </div>
 
-      <div className="grid2">
-        <div className="panel">
-          <h2>{longBatch(w)} planting</h2>
-          <div className="tiny">Applications open all year · planting target {fd(batchDate(w))}</div>
-          <div className="sbar">{STATUSES.map((s) => cnt(s) ? <i key={s} className={'s-' + s} style={{ flex: cnt(s) }} /> : null)}</div>
-          <div className="legend">{STATUSES.map((s) => <span key={s}><i className={'s-' + s} />{I18N.en['s_' + s]} {cnt(s)}</span>)}</div>
-          <div className="btns" style={{ marginTop: 14 }}>
-            <button className="btn sm" onClick={() => go('req', { reqStatus: 'received' })}>Review {recv} requests</button>
-            <button className="btn sm ghost" onClick={() => go('plan')}>Open planting plan</button>
-          </div>
-        </div>
+      <div className="homecards">
+        <button className="hc" onClick={() => go('plan')}>
+          <i><Icon name="plus" /></i>
+          <span><b>{tx(`Plant in ${batch(w)}`, `${batch(w)} में लगाने हैं`)}</b></span>
+          <strong>{toPlant}</strong><em aria-hidden="true">›</em>
+        </button>
+
+        <button className="hc" onClick={() => go('mon')}>
+          <i><Icon name="tree" /></i>
+          <span>
+            <b>{tx('Planted trees', 'लगे हुए पेड़')}</b>
+            {trees.length > 0 && <span className="split"><u style={{ flex: trees.length - dead }} /><s style={{ flex: dead }} /></span>}
+            <small>{trees.length - dead} {tx('alive', 'हरे')} · {dead} {tx('dried', 'सूखे')}</small>
+          </span>
+          <strong>{trees.length}</strong><em aria-hidden="true">›</em>
+        </button>
 
         <div className="panel">
-          <h2>Top hotspots</h2>
-          {top.length ? (
-            <ul className="list">
-              {top.map((c, i) => (
-                <li key={c.k}>
-                  <span><b>{i + 1}. Near {c.loc?.en}</b><span className="tiny"> · {c.n} requests</span></span>
-                  <span><b>{c.trees}</b> trees <button className="btn sm ghost" onClick={() => go('map', { mapCell: c.k })}>Map</button></span>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="muted">No cell reaches the threshold yet.</p>}
-        </div>
-
-        <div className="panel">
-          <h2>Needs attention</h2>
-          <ul className="list">
-            <li><span>Trees with no update for 30+ days</span><span className="btns"><b>{silent}</b><button className="btn sm ghost" onClick={() => go('mon', { monCond: 'silent' })}>View</button></span></li>
-            <li><span>Stressed or drying trees</span><span className="btns"><b>{stress}</b><button className="btn sm ghost" onClick={() => go('mon', { monCond: 'stressed' })}>View</button></span></li>
-            <li><span>Dead trees to replace</span><span className="btns"><b>{dead}</b><button className="btn sm ghost" onClick={() => go('mon', { monCond: 'dead' })}>View</button></span></li>
-            <li><span>Open help requests</span><span className="btns"><b>{openH}</b><button className="btn sm ghost" onClick={() => go('help')}>Open</button></span></li>
-          </ul>
+          <h2 className="hc-title"><Icon name="pin" />{tx('Most wanted in', 'सबसे ज़्यादा मांग')}</h2>
+          {top.length ? top.map((c) => (
+            <button key={c.k} className="place" onClick={() => go('map', { mapCell: c.k })}>
+              <span>{c.loc ? loc(c.loc.id) : ''}</span>
+              <span className="bar"><u style={{ width: Math.round(c.trees / top[0].trees * 100) + '%' }} /></span>
+              <b>{c.trees}</b>
+            </button>
+          )) : <p className="muted">{tx('No open requests.', 'कोई खुला आवेदन नहीं।')}</p>}
         </div>
       </div>
     </>

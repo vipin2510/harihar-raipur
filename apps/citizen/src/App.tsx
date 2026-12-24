@@ -14,6 +14,13 @@ function Shell() {
   const { loading, error, ready, offline, pending, reload } = useData();
   const [tab, setTab] = useState<Tab>('home');
   const [helpTree, setHelpTree] = useState<string | undefined>();
+  const [menu, setMenu] = useState(false);
+
+  function open(k: Tab) { setTab(k); setHelpTree(undefined); setMenu(false); }
+  function showHow() { open('home'); setTimeout(() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }), 50); }
+  const item = (icon: string, label: string, onClick: () => void, on = false) => (
+    <button className={on ? 'on' : ''} onClick={onClick}><Icon name={icon} />{label}</button>
+  );
 
   function goHelp(treeId?: string) { setHelpTree(treeId); setTab('help'); }
 
@@ -35,6 +42,7 @@ function Shell() {
     <div className="stage">
       <div className="phone" lang={lang === 'hi' ? 'hi' : 'en'}>
         <div className="phead">
+          <button className="hamb" aria-label={t('menu')} aria-expanded={menu} onClick={() => setMenu(true)}><Icon name="menu" /></button>
           <div className="pbrand">
             <LeafMark />
             <div><b>{t('appName')}</b><small>Raipur Nagar Nigam · Van Vibhag</small></div>
@@ -52,6 +60,25 @@ function Shell() {
           )}
           {body}
         </div>
+        {menu && (
+          <div className="drawer-back" onClick={() => setMenu(false)} onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false); }}>
+            <nav className="drawer" aria-label={t('menu')} onClick={(e) => e.stopPropagation()}>
+              <div className="drawer-head">
+                <LeafMark />
+                <b>{t('appName')}</b>
+                <button autoFocus aria-label={t('cancel')} onClick={() => setMenu(false)}><Icon name="close" /></button>
+              </div>
+              {item('home', t('nav_home'), () => open('home'), tab === 'home')}
+              {item('plus', t('applyCta'), () => open('apply'), tab === 'apply')}
+              {item('tree', t('nav_trees'), () => open('trees'), tab === 'trees')}
+              {item('help', t('askHelp'), () => open('help'), tab === 'help')}
+              <hr />
+              {item('info', t('how'), showHow)}
+              {item('globe', t('otherLang'), () => { setLang(lang === 'hi' ? 'en' : 'hi'); setMenu(false); })}
+              <a href="/department"><Icon name="lock" />{t('deptLogin')}</a>
+            </nav>
+          </div>
+        )}
         <nav className="tabbar">
           <TabBtn k="home" icon="home" label="nav_home" />
           <TabBtn k="apply" icon="plus" label="nav_apply" />

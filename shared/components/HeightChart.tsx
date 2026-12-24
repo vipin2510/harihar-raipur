@@ -2,9 +2,9 @@ import React from 'react';
 import type { Tree } from '../types';
 import { fds, ts } from '../domain';
 
-export function HeightChart({ tree }: { tree: Tree }) {
+export function HeightChart({ tree, hi }: { tree: Tree; hi?: boolean }) {
   const ups = tree.updates.filter((u) => u.height_cm != null);
-  if (ups.length < 2) return <p className="muted">Not enough updates yet to draw a growth curve.</p>;
+  if (ups.length < 2) return <p className="muted">{hi ? 'ग्राफ के लिए अभी पूरी जानकारी नहीं है।' : 'Not enough updates yet to draw a growth curve.'}</p>;
   const W = 520, H = 190, L = 40, B = 26, Tp = 10, Rr = 14;
   const x0 = ts(tree.planted_on);
   const x1 = Math.max(Date.now(), ts(ups[ups.length - 1].ts));

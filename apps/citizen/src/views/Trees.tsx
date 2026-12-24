@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { useData, useToast, useAction } from '@shared/store';
+import { useData, useAction } from '@shared/store';
 import { useLang } from '../ctx';
 import { deviceId } from '@shared/device';
 import { LOC, longBatch, hiBatch, CHIPC } from '@shared/reference';
 import { treeState, lastU, daysAgo, fd, fds, itemsText } from '@shared/domain';
 import { addUpdate } from '@shared/api';
-import { readPhoto } from '@shared/photo';
+import { PhotoPicker } from '@shared/components/PhotoPicker';
 import { Icon } from '@shared/components/ui';
 import { Photo } from '@shared/components/Photo';
 import type { Request, Tree, TreeCond } from '@shared/types';
@@ -30,7 +30,6 @@ interface Sheet { cond: TreeCond; h: string; note: string; photo: string | null;
 function TreeCard({ tree, onHelp }: { tree: Tree; onHelp: (id: string) => void }) {
   const { t, nm, lang } = useLang();
   const { spById } = useData();
-  const toast = useToast();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const { busy, run } = useAction(lang === 'hi');
 
@@ -61,8 +60,8 @@ function TreeCard({ tree, onHelp }: { tree: Tree; onHelp: (id: string) => void }
       </div>
       {u.photo && <Photo className="ph" src={u.photo} />}
       <div className="acts">
-        <button className="btn sm" onClick={() => setSheet(sheet ? null : { cond: 'ok', h: String(u.height_cm || ''), note: '', photo: null, err: '' })}>
-          <Icon name="cam" /> {t('addUpd')}
+        <button className="btn block" onClick={() => setSheet(sheet ? null : { cond: 'ok', h: String(u.height_cm || ''), note: '', photo: null, err: '' })}>
+          <Icon name="cam" /> {t('sendPhoto')}
         </button>
         <button className="btn sm ghost" onClick={() => onHelp(tree.id)}>{t('askHelp')}</button>
       </div>
@@ -86,15 +85,8 @@ function TreeCard({ tree, onHelp }: { tree: Tree; onHelp: (id: string) => void }
             <textarea id={'n-' + tree.id} className="txa" value={sheet.note} onChange={(e) => setSheet({ ...sheet, note: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor={'p-' + tree.id}>{t('addPhoto')}</label>
-            <input id={'p-' + tree.id} type="file" accept="image/*" className="inp"
-              onChange={async (e) => {
-                const f = e.target.files?.[0]; if (!f) return;
-                const u2 = await readPhoto(f);
-                if (!u2) toast(lang === 'hi' ? 'फोटो पढ़ी नहीं जा सकी। दूसरी फोटो चुनें।' : 'Could not read that photo. Try another one.');
-                setSheet((s) => s && ({ ...s, photo: u2 }));
-              }} />
-            <div style={{ marginTop: 6 }}>{sheet.photo && <img className="ph" src={sheet.photo} alt="" />}</div>
+            <span className="lab">{t('addPhoto')}</span>
+            <PhotoPicker value={sheet.photo} hi={lang === 'hi'} onChange={(p) => setSheet((s) => s && ({ ...s, photo: p }))} />
           </div>
           {sheet.err && <div className="err">{sheet.err}</div>}
           <div className="btns">
@@ -116,6 +108,7 @@ export function Trees({ onHelp }: { onHelp: (id?: string) => void }) {
 
   return (
     <>
+      {!mine.length && <div className="photohint"><Icon name="cam" />{t('photoLater')}</div>}
       <h2 style={{ fontSize: 19, marginBottom: 10 }}>{t('myApps')}</h2>
       {apps.length ? apps.map((r) => (
         <div className="card" key={r.id}>

@@ -20,6 +20,12 @@ function DepartmentGate({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [hi, setHi] = useState(() => { try { return localStorage.getItem('harihar-lang') === 'hi'; } catch { return false; } });
+  const tx = (en: string, h: string) => (hi ? h : en);
+  function switchLang() {
+    try { localStorage.setItem('harihar-lang', hi ? 'en' : 'hi'); } catch { /* ignore */ }
+    setHi(!hi);
+  }
 
   async function check() {
     const { data } = await supabase.auth.getSession();
@@ -46,39 +52,40 @@ function DepartmentGate({ children }: { children: React.ReactNode }) {
     setBusy(true); setErr('');
     const { error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(userId), password });
     if (error) {
-      setErr(/invalid login/i.test(error.message) ? 'Wrong User ID or password.'
-        : /banned/i.test(error.message) ? 'This account has been deactivated. Contact the Super Admin.'
+      setErr(/invalid login/i.test(error.message) ? tx('Wrong User ID or password.', 'यूज़र ID या पासवर्ड गलत है।')
+        : /banned/i.test(error.message) ? tx('This account has been stopped. Contact the Super Admin.', 'यह खाता बंद है। Super Admin से बात करें।')
         : error.message);
     } else { setPassword(''); await check(); }
     setBusy(false);
   }
 
   if (state === 'in' && staff) return <StaffCtx.Provider value={staff}>{children}</StaffCtx.Provider>;
-  if (state === 'checking') return <div className="center"><p className="muted">Loading…</p></div>;
+  if (state === 'checking') return <div className="center"><p className="muted">{tx('Loading…', 'लोड हो रहा है…')}</p></div>;
   return (
     <div className="center">
       <div className="panel login">
         <img className="logomark" src="/harihar-logo.webp" alt="" width={34} height={34} />
-        <h2>Department sign in</h2>
-        <p className="tiny">Van Vibhag staff only. Accounts are created by the Super Admin.</p>
+        <button type="button" className="langbtn" onClick={switchLang}>{hi ? 'English' : 'हिन्दी'}</button>
+        <h2>{tx('Department sign in', 'विभाग लॉगिन')}</h2>
+        <p className="tiny">{tx('Van Vibhag staff only. Accounts are created by the Super Admin.', 'केवल वन विभाग स्टाफ के लिए। खाता Super Admin बनाते हैं।')}</p>
         {state === 'denied' ? (
           <>
-            <p className="err" role="alert">This account does not have department access.</p>
-            <button className="btn block" onClick={() => supabase.auth.signOut()}>Sign out</button>
+            <p className="err" role="alert">{tx('This account does not have department access.', 'इस खाते को विभाग में प्रवेश नहीं है।')}</p>
+            <button className="btn block" onClick={() => supabase.auth.signOut()}>{tx('Sign out', 'लॉग आउट')}</button>
           </>
         ) : (
           <form onSubmit={signIn}>
-            <div className="field"><label htmlFor="of-id">User ID</label>
+            <div className="field"><label htmlFor="of-id">{tx('User ID', 'यूज़र ID')}</label>
               <input id="of-id" className="inp" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={userId} onChange={(e) => setUserId(e.target.value)} />
             </div>
-            <div className="field"><label htmlFor="of-pass">Password</label>
+            <div className="field"><label htmlFor="of-pass">{tx('Password', 'पासवर्ड')}</label>
               <input id="of-pass" className="inp" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             {err && <div className="err" role="alert">{err}</div>}
-            <button className="btn block" disabled={busy}>{busy ? '…' : 'Sign in'}</button>
+            <button className="btn block" disabled={busy}>{busy ? '…' : tx('Sign in', 'लॉगिन करें')}</button>
           </form>
         )}
-        <a href="/">← Citizen app</a>
+        <a href="/">← {tx('Citizen app', 'नागरिक ऐप')}</a>
       </div>
     </div>
   );
