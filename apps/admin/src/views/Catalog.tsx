@@ -4,6 +4,7 @@ import { upsertSpecies } from '@shared/api';
 import type { Species } from '@shared/types';
 import { useL } from '../lang';
 import { Icon } from '@shared/components/ui';
+import { TreePhoto } from '@shared/components/TreePhoto';
 
 const blank = (): Species => ({ id: '', en: '', hi: '', sci: '', use_en: '', use_hi: '', spacing_m: 6, rate: 60, h0: 75, active: true, sort: 99 });
 
@@ -75,7 +76,7 @@ export function Catalog() {
         {species.map((s) => (
           <div className={'card' + (s.active ? '' : ' off')} key={s.id}>
             <div className="head">
-              <i className="badge good"><Icon name="tree" /></i>
+              <i className="badge good"><TreePhoto id={s.id} /></i>
               <div><h3>{nm(s)}</h3><div className="tiny">{hi ? s.use_hi : s.use_en}</div></div>
               <span className={'chip ' + (s.active ? 'good' : '')}>{s.active ? tx('Shown', 'दिखता है') : tx('Hidden', 'छुपा है')}</span>
             </div>

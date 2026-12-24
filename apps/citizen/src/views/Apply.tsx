@@ -8,6 +8,7 @@ import { cleanPhone } from '@shared/domain';
 import { createRequest, NewRequest } from '@shared/api';
 import { isNetworkError, newId, queueRequest } from '@shared/offline';
 import { RaipurMap } from '@shared/components/RaipurMap';
+import { TreePhoto } from '@shared/components/TreePhoto';
 import { ZoningSheets } from '@shared/components/ZoningSheets';
 import { DP2031 } from '@shared/reference';
 import { Icon } from '@shared/components/ui';
@@ -219,7 +220,8 @@ export function Apply({ onTab }: { onTab: (t: Tab) => void }) {
           <h3 style={{ marginBottom: 2 }}>{t('pickTrees')}</h3>
           <p className="tiny" style={{ marginTop: 0 }}>{lang === 'hi' ? 'प्रति व्यक्ति एक पेड़। जो चाहें वह चुनें।' : 'One tree per person. Choose the one you want.'}</p>
           {species.map((s) => (
-            <button type="button" className={'sp sp-pick' + (form.species === s.id ? ' on' : '')} key={s.id} aria-pressed={form.species === s.id} onClick={() => set({ species: s.id })}>
+            <button type="button" className={'sp sp-pick sp-img' + (form.species === s.id ? ' on' : '')} key={s.id} aria-pressed={form.species === s.id} onClick={() => set({ species: s.id })}>
+              <i className="thumb"><TreePhoto id={s.id} /></i>
               <div>
                 <b>{nm(s)}</b>
                 <div className="sci">{s.sci}</div>

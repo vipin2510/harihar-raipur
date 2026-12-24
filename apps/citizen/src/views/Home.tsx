@@ -6,6 +6,7 @@ import { deviceId } from '@shared/device';
 import { batchFor, longBatch, hiBatch } from '@shared/reference';
 import { treeState, lastU, daysAgo, fd } from '@shared/domain';
 import { Icon } from '@shared/components/ui';
+import { TreePhoto } from '@shared/components/TreePhoto';
 
 export function Home({ onTab }: { onTab: (t: Tab) => void }) {
   const { t, lang, nm } = useLang();
@@ -39,7 +40,7 @@ export function Home({ onTab }: { onTab: (t: Tab) => void }) {
           <div className="slider">
             {species.map((s) => (
               <button key={s.id} onClick={() => onTab('apply')}>
-                <i><Icon name="tree" /></i>
+                <i><TreePhoto id={s.id} /></i>
                 <b>{nm(s)}</b>
                 <span>{lang === 'hi' ? s.use_hi : s.use_en}</span>
                 <em>{t('seeAll')} →</em>
@@ -74,7 +75,7 @@ export function Home({ onTab }: { onTab: (t: Tab) => void }) {
           <li key={i}><b>{i}</b><span>{t('how' + i)}</span></li>
         ))}
       </ol>
-      <p className="tiny" style={{ marginTop: 16 }}><Icon name="check" /> Raipur Forest Department · Van Vibhag</p>
+      <p className="tiny" style={{ marginTop: 16 }}><Icon name="check" /> Raipur Forest Department · Van Vibhag · <a href="/trees/credits.html" target="_blank" rel="noreferrer">Photo credits</a></p>
     </>
   );
 }
