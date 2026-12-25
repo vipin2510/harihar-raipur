@@ -1,0 +1,13 @@
+[Unit]
+Description=Deploy Harihar Raipur if main has a new, passing commit
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/harihar-deploy
+# other services share this machine: keep the build small
+Nice=10
+CPUQuota=100%
+MemoryMax=2G
+TimeoutStartSec=15min

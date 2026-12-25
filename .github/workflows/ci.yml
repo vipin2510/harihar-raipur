@@ -1,0 +1,23 @@
+# CI: every push and pull request must build. The company server only deploys
+# commits on main where the "build" job here has passed (see deploy/README.md).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w app
+      - run: npm run build
