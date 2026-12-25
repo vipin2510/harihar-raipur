@@ -64,7 +64,7 @@ export function PlantingPlan() {
     if (await run(() => plantBatch(pd.rs, spById), done)) setConfirm(false);
   }
   const order = hi ? [
-    'हरियर रायपुर कार्य आदेश, ' + batchName(batch),
+    'हरिहर रायपुर कार्य आदेश, ' + batchName(batch),
     `पेड़: ${pd.trees}  गड्ढे: ${pd.trees}  मज़दूर दिन: ${pd.ldays}`, '',
     ...pd.rows.map((r) => `${loc(r.loc)}: ${r.sites} जगह, ${r.trees} गड्ढे, ${r.days} मज़दूर दिन, ${r.manure} किलो खाद`), '',
     ...pd.mats.map((m) => `${m.sp.hi}: ${m.ord} मँगाएँ (ज़रूरत ${m.need})`),

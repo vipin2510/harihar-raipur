@@ -87,7 +87,7 @@ function Shell() {
         </nav>
       </div>
       <aside className="notes">
-        <h2>Hariyar Raipur · हरियर रायपुर</h2>
+        <h2>Harihar Raipur · हरिहर रायपुर</h2>
         <p>Plant a tree near your home. The Raipur Forest Department (Van Vibhag) plans it, plants it in the next January or July window, and helps you look after it.</p>
         <ol>
           <li><b>Apply</b> for trees and pin the exact spot on the map.</li>
@@ -95,7 +95,6 @@ function Shell() {
           <li>Pits are dug and trees <b>planted</b> in the window shown.</li>
           <li>Send <b>growth updates</b> and <b>ask for help</b> whenever a tree needs it.</li>
         </ol>
-        <p className="tiny">Data is shared live with the Van Vibhag console. “My applications” and “My trees” are the ones created from this device.</p>
       </aside>
     </div>
   );

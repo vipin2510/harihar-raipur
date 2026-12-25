@@ -67,7 +67,7 @@ export function Accounts() {
                 <div><h3>{a.full_name || a.login_id}</h3><div className="tiny">{a.login_id} · {a.role === 'super_admin' ? 'Super Admin' : tx('Officer', 'अधिकारी')}</div></div>
                 <span className={'chip ' + (a.active ? 'good' : 'bad')}>{a.active ? tx('Active', 'चालू') : tx('Stopped', 'बंद')}</span>
               </div>
-              {a.role === 'super_admin' ? <p className="tiny">{tx('Change this one in Supabase.', 'यह खाता Supabase से बदलें।')}</p>
+              {a.role === 'super_admin' ? <p className="tiny">{tx('Ask the technical team to change this account.', 'यह खाता बदलने के लिए तकनीकी टीम से कहें।')}</p>
                 : reset?.userId === a.user_id ? (
                   <form onSubmit={async (e) => {
                     e.preventDefault();

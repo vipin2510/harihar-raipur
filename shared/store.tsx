@@ -59,9 +59,10 @@ export function DataProvider({ children, includeInactiveSpecies = false }: { chi
         }
         setPending(pendingRequests().length);
       }
+      const me = citizen ? deviceId() : undefined;
       const [sp, pa, rq, tr, hp, st] = await Promise.all([
-        fetchSpecies(true), fetchParams(), fetchRequests(), fetchTrees(), fetchHelps(),
-        citizen && authOn ? fetchPublicStats(batchFor(Date.now())) : Promise.resolve(null),
+        fetchSpecies(true), fetchParams(), fetchRequests(me), fetchTrees(me), fetchHelps(me),
+        citizen ? fetchPublicStats(batchFor(Date.now())) : Promise.resolve(null),
       ]);
       if (n !== seq.current) return true; // a newer reload supersedes this one
       spMap.current = new Map(sp.map((s) => [s.id, s]));
@@ -143,7 +144,8 @@ export function errorText(e: any, hi?: boolean): string {
   if (!navigator.onLine || /fetch|network/i.test(e?.message || '')) {
     return hi ? 'इंटरनेट नहीं है। कनेक्शन जाँचकर फिर कोशिश करें।' : 'No internet. Check your connection and try again.';
   }
-  return hi ? 'सहेजा नहीं जा सका। फिर कोशिश करें।' : e?.message || 'Could not save. Please try again.';
+  console.error(e);
+  return hi ? 'सहेजा नहीं जा सका। फिर कोशिश करें।' : 'Could not save. Please try again.';
 }
 
 // Runs a write, then refreshes. Reports failures and ignores double taps.
@@ -174,11 +176,12 @@ export function useAction(hi?: boolean) {
 
 export function LoadError({ message, hi }: { message: string; hi?: boolean }) {
   const { retry } = useData();
+  console.error(message); // for the technical team; not shown to people
   return (
     <div className="center">
       <div role="alert">
         <p className="err">{hi ? 'जानकारी लोड नहीं हो सकी।' : 'Could not load data.'}</p>
-        <p className="tiny">{message}</p>
+        <p className="tiny">{hi ? 'इंटरनेट जाँचें और दोबारा कोशिश करें।' : 'Check your internet and try again.'}</p>
         <button className="btn" onClick={retry}>{hi ? 'फिर कोशिश करें' : 'Try again'}</button>
       </div>
     </div>
@@ -188,14 +191,7 @@ export function LoadError({ message, hi }: { message: string; hi?: boolean }) {
 export function ConfigNeeded() {
   return (
     <div className="center">
-      <div>
-        <h2 style={{ fontSize: 22, marginBottom: 8 }}>Supabase not configured</h2>
-        <p className="muted" style={{ maxWidth: '40ch', margin: '0 auto' }}>
-          Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in this app's
-          <code> .env</code> file, then run the SQL in <code>supabase/schema.sql</code> and expose the
-          <code> harihar</code> schema in your project's API settings.
-        </p>
-      </div>
+      <p className="muted">यह सेवा अभी उपलब्ध नहीं है। · This service is not available right now.</p>
     </div>
   );
 }

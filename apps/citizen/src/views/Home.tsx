@@ -64,10 +64,10 @@ export function Home({ onTab }: { onTab: (t: Tab) => void }) {
       })()}
 
       <div className="trio">
-        <div><b>{stats.planted}</b><span>{t('s_planted_c')}</span></div>
-        <div><b>{stats.season}</b><span>{t('s_reqs')}</span></div>
+        <div><b>{reqs.filter((r) => r.device_id === did).length}</b><span>{t('s_myreqs')}</span></div>
         <div><b>{mine.length}</b><span>{t('s_mine')}</span></div>
       </div>
+      <p className="tiny citytotal">{t('s_city', stats.planted).replace('{m}', String(stats.season))}</p>
 
       <h2 id="how" style={{ fontSize: 19 }}>{t('how')}</h2>
       <ol className="how">

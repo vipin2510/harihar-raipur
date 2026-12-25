@@ -79,7 +79,7 @@ function Console() {
         <div className="brand">
           <button className="hamb" aria-label={tx('Menu', 'मेनू')} aria-expanded={menu} onClick={() => setMenu(true)}><Icon name="menu" /></button>
           <LeafMark />
-          <span className="bname">{tx('Hariyar Raipur', 'हरियर रायपुर')}</span>
+          <span className="bname">{tx('Harihar Raipur', 'हरिहर रायपुर')}</span>
           <label className="citysel"><Icon name="pin" />
             <select aria-label={tx('City', 'शहर')} value={city.id} onChange={(e) => setCity(e.target.value)}>
               {CITIES.map((c) => <option key={c.id} value={c.id}>{hi ? c.hi : c.en}</option>)}

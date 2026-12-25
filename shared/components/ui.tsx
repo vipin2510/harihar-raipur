@@ -31,7 +31,7 @@ export function Icon({ name }: { name: string }) {
 }
 
 export function LeafMark() {
-  return <img className="logomark" src="/harihar-logo.webp" alt="हरियर रायपुर" width={34} height={34} />;
+  return <img className="logomark" src="/harihar-logo.webp" alt="हरिहर रायपुर" width={34} height={34} />;
 }
 
 export function Chip({ children, c }: { children: React.ReactNode; c?: string }) {

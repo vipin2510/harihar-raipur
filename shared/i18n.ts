@@ -4,10 +4,10 @@ import type { Lang } from './types';
 export const I18N: Record<Lang, Record<string, string>> = {
   en: {
     menu: 'Menu', sendPhoto: 'Send tree photo', photoQ: 'Tree photo', photoLater: 'You can send a photo of your tree here once it is planted.', deptLogin: 'Department login', choices: 'Trees you can plant', seeAll: 'Apply', otherLang: 'हिन्दी में देखें',
-    appName: 'Hariyar Raipur', hello: 'Namaste', tag: 'Plant a tree near your home. The Forest Department plans it, plants it and helps you grow it.',
+    appName: 'Harihar Raipur', hello: 'Namaste', tag: 'Plant a tree near your home. The Forest Department plans it, plants it and helps you grow it.',
     nav_home: 'Home', nav_apply: 'Apply', nav_trees: 'My trees', nav_help: 'Help',
     win: 'Next planting window', applyBy: 'Apply by', daysLeft: 'days left', allYear: 'Applications open all year', applyCta: 'Apply for a tree',
-    s_planted_c: 'Trees planted in Raipur', s_reqs: 'Requests this season', s_mine: 'Your trees',
+    s_planted_c: 'Trees planted in Raipur', s_reqs: 'Requests this season', s_mine: 'Your trees', s_myreqs: 'Your applications', s_city: 'All of Raipur: trees planted {n}, applications this season {m}',
     how: 'How it works', how1: 'You apply with the spot and the trees you want.', how2: 'Van Vibhag maps every request and plans the planting.', how3: 'Pits are dug and trees planted in January or July.', how4: 'You send growth photos and ask for help when a tree needs it.',
     nudgeT: 'needs an update', nudgeB: 'Last update was {n} days ago. Add a photo and the height.',
     st1: 'Where', st2: 'Tree', st3: 'You', locality: 'Locality or colony', choose: 'Choose', landmark: 'Landmark or address', landmarkPh: 'e.g. Park in front of my house', siteType: 'Type of place', space: 'Space available', pinHint: 'Tap the map to mark the exact public spot near you.', pinSet: 'Spot marked on the map.',
@@ -37,10 +37,10 @@ export const I18N: Record<Lang, Record<string, string>> = {
   },
   hi: {
     menu: 'मेनू', sendPhoto: 'पेड़ की फोटो भेजें', photoQ: 'पेड़ की फोटो', photoLater: 'पेड़ लगने के बाद आप यहीं से उसकी फोटो भेज सकेंगे।', deptLogin: 'विभाग लॉगिन', choices: 'आप ये पेड़ लगवा सकते हैं', seeAll: 'आवेदन करें', otherLang: 'View in English',
-    appName: 'हरियर रायपुर', hello: 'नमस्ते', tag: 'अपने घर के पास पेड़ लगवाएँ। वन विभाग योजना बनाकर पौधारोपण करेगा और पेड़ बढ़ने में मदद करेगा।',
+    appName: 'हरिहर रायपुर', hello: 'नमस्ते', tag: 'अपने घर के पास पेड़ लगवाएँ। वन विभाग योजना बनाकर पौधारोपण करेगा और पेड़ बढ़ने में मदद करेगा।',
     nav_home: 'होम', nav_apply: 'आवेदन', nav_trees: 'मेरे पेड़', nav_help: 'मदद',
     win: 'अगला पौधारोपण समय', applyBy: 'आवेदन की अंतिम तिथि', daysLeft: 'दिन शेष', allYear: 'आवेदन पूरे वर्ष', applyCta: 'पेड़ के लिए आवेदन करें',
-    s_planted_c: 'रायपुर में लगे पेड़', s_reqs: 'इस सीज़न के आवेदन', s_mine: 'आपके पेड़',
+    s_planted_c: 'रायपुर में लगे पेड़', s_reqs: 'इस सीज़न के आवेदन', s_mine: 'आपके पेड़', s_myreqs: 'आपके आवेदन', s_city: 'पूरे रायपुर में: लगे पेड़ {n}, इस सीज़न के आवेदन {m}',
     how: 'यह कैसे काम करता है', how1: 'आप जगह और पसंद के पेड़ बताकर आवेदन करते हैं।', how2: 'वन विभाग सभी आवेदनों को नक्शे पर देखकर योजना बनाता है।', how3: 'जनवरी या जुलाई में गड्ढे खोदकर पेड़ लगाए जाते हैं।', how4: 'आप बढ़त की फोटो भेजते हैं और ज़रूरत पर मदद माँगते हैं।',
     nudgeT: 'का अपडेट बाकी है', nudgeB: 'पिछला अपडेट {n} दिन पहले था। फोटो और ऊँचाई जोड़ें।',
     st1: 'जगह', st2: 'पेड़', st3: 'आप', locality: 'मोहल्ला या कॉलोनी', choose: 'चुनें', landmark: 'पता या पहचान', landmarkPh: 'जैसे: मेरे घर के सामने का पार्क', siteType: 'जगह का प्रकार', space: 'उपलब्ध जगह', pinHint: 'अपने पास के सार्वजनिक स्थान को नक्शे पर टैप करें।', pinSet: 'नक्शे पर जगह चिह्नित हो गई।',

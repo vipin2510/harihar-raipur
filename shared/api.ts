@@ -15,6 +15,10 @@ async function allRows(query: () => any): Promise<any[]> {
   }
 }
 
+// Limits a query to one phone's rows. Without login this keeps other people's
+// names and numbers off the screen and the device; it is not access control.
+const own = (q: any, device?: string) => (device ? q.eq('device_id', device) : q);
+
 // ---------------------------------------------------------------------------
 // photos
 // ---------------------------------------------------------------------------
@@ -32,6 +36,14 @@ async function storePhoto(photo: string | null): Promise<string | null> {
 }
 
 export async function fetchPublicStats(batch: string): Promise<{ planted: number; season: number }> {
+  if (!authOn) { // no login: count the rows without downloading them
+    const [t, r] = await Promise.all([
+      supabase.from('trees').select('id', { count: 'exact', head: true }),
+      supabase.from('requests').select('id', { count: 'exact', head: true }).eq('batch', batch),
+    ]);
+    if (t.error || r.error) throw t.error || r.error;
+    return { planted: t.count ?? 0, season: r.count ?? 0 };
+  }
   const { data, error } = await supabase.rpc('public_stats', { p_batch: batch });
   if (error) throw error;
   return data as { planted: number; season: number };
@@ -77,10 +89,10 @@ function shapeRequest(row: any): Request {
   return { ...rest, items } as Request;
 }
 
-export async function fetchRequests(): Promise<Request[]> {
-  const data = await allRows(() => supabase
+export async function fetchRequests(device?: string): Promise<Request[]> {
+  const data = await allRows(() => own(supabase
     .from('requests')
-    .select('*, request_items(species, qty)')
+    .select('*, request_items(species, qty)'), device)
     .order('created_at', { ascending: false }).order('id'));
   return data.map(shapeRequest);
 }
@@ -191,10 +203,10 @@ function shapeTree(row: any): Tree {
   return { ...rest, updates } as Tree;
 }
 
-export async function fetchTrees(): Promise<Tree[]> {
-  const data = await allRows(() => supabase
+export async function fetchTrees(device?: string): Promise<Tree[]> {
+  const data = await allRows(() => own(supabase
     .from('trees')
-    .select('*, tree_updates(id, tree_id, ts, height_cm, cond, note, by, photo)')
+    .select('*, tree_updates(id, tree_id, ts, height_cm, cond, note, by, photo)'), device)
     .order('planted_on', { ascending: false }).order('id'));
   return data.map(shapeTree);
 }
@@ -211,9 +223,9 @@ export async function addUpdate(
 // ---------------------------------------------------------------------------
 // help requests
 // ---------------------------------------------------------------------------
-export async function fetchHelps(): Promise<HelpRequest[]> {
-  return await allRows(() => supabase
-    .from('help_requests').select('*').order('created_at', { ascending: false }).order('id')) as HelpRequest[];
+export async function fetchHelps(device?: string): Promise<HelpRequest[]> {
+  return await allRows(() => own(supabase
+    .from('help_requests').select('*'), device).order('created_at', { ascending: false }).order('id')) as HelpRequest[];
 }
 
 export interface NewHelp {
